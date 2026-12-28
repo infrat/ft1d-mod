@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file:; img-src data:; base-uri 'none'; form-action 'none'">
+<title>FT1D Flasher</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23232a2e'/%3E%3Crect x='5' y='3' width='6' height='10' rx='1' fill='%23c9d3b8'/%3E%3Crect x='6' y='4' width='4' height='4' fill='%23232a2e'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1 data-t="title"></h1>
+    <div class="lang" role="group" data-t-label="lang">
+      <button type="button" data-lang="pl" lang="pl" aria-label="Polski">PL</button>
+      <button type="button" data-lang="en" lang="en" aria-label="English">EN</button>
+    </div>
+  </div>
+  <p class="lead" data-t="lead"></p>
+  <p class="note warn" data-t="warn"></p>
+  <p class="note bad" id="nosupport" data-t="nosupport" hidden></p>
+</header>
+
+<main>
+  <section id="s1">
+    <h2><b>1</b><span data-t="s1"></span></h2>
+    <div class="split">
+      <ol class="todo">
+        <li><span data-t="p.backup"></span><small><a href="#howbox" data-how="how-backup" data-t="p.how"></a></small></li>
+        <li><span data-t="p.version"></span><small><a href="#howbox" data-how="how-model how-region how-version" data-t="p.how"></a></small></li>
+        <li data-t="p.off"></li>
+        <li data-t="p.switch"></li>
+        <li data-t="p.cable"></li>
+        <li data-t="p.power"></li>
+      </ol>
+      <aside>
+        <h3 data-t="s1.need"></h3>
+        <ul>
+          <li data-t="need.radio"></li>
+          <li data-t="need.cable"></li>
+          <li data-t="need.power"></li>
+          <li data-t="need.card"></li>
+        </ul>
+        <div class="switch" role="img" data-t-label="sw.alt">
+          <div class="slot"><i></i></div>
+          <span class="on" data-t="sw.write"></span>
+          <span data-t="sw.normal"></span>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section id="s2">
+    <h2><b>2</b><span data-t="s2"></span></h2>
+    <div class="drop" id="drop">
+      <input type="file" id="file" accept=".bin,application/octet-stream" class="hide">
+      <label for="file" class="btn" id="pick"></label>
+      <span class="quiet" data-t="s2.drop"></span>
+    </div>
+    <div id="fileinfo" aria-live="polite"></div>
+  </section>
+
+  <section id="s3">
+    <h2><b>3</b><span data-t="s3"></span></h2>
+    <p data-t="s3.lead"></p>
+    <div class="row">
+      <button type="button" class="btn" id="check"></button>
+      <button type="button" class="btn plain" id="stop" data-t="s3.cancel" hidden></button>
+    </div>
+    <p class="quiet" data-t="s3.port"></p>
+    <div id="checkerror" role="alert"></div>
+    <div id="chipinfo" aria-live="polite"></div>
+    <fieldset id="confirm">
+      <legend data-t="m.title"></legend>
+      <p data-t="m.lead"></p>
+      <label><input type="checkbox"><span data-t="m.model"></span></label>
+      <label><input type="checkbox"><span data-t="m.region"></span></label>
+      <label><input type="checkbox"><span data-t="m.version"></span></label>
+      <label><input type="checkbox"><span data-t="m.backup"></span></label>
+    </fieldset>
+    <h3 id="howbox" data-t="v.title"></h3>
+    <p data-t="v.when"></p>
+    <div class="how">
+      <details id="how-model"><summary data-t="v.model"></summary><ul>
+        <li data-t="v.model.1"></li>
+        <li data-t="v.model.2"></li>
+      </ul></details>
+      <details id="how-region"><summary data-t="v.region"></summary><ul>
+        <li data-t="v.region.1"></li>
+        <li data-t="v.region.2"></li>
+        <li data-t="v.region.3"></li>
+        <li data-t="v.region.4"></li>
+      </ul></details>
+      <details id="how-version"><summary data-t="v.version"></summary><ol>
+        <li data-t="v.version.1"></li>
+        <li><span data-t="v.version.2"></span><div class="lcd mini" role="img" data-t-label="v.screen"><span>FT1D</span><span>Ver 3.01</span></div></li>
+        <li data-t="v.version.3"></li>
+        <li data-t="v.version.4"></li>
+      </ol></details>
+      <details id="how-backup"><summary data-t="v.backup"></summary><ol>
+        <li data-t="v.backup.1"></li>
+        <li data-t="v.backup.2"></li>
+        <li data-t="v.backup.3"></li>
+      </ol></details>
+    </div>
+    <p data-t="v.unsure"></p>
+    <p class="quiet" data-t="m.again"></p>
+  </section>
+
+  <section id="s4">
+    <h2><b>4</b><span data-t="s4"></span></h2>
+    <p data-t="s4.lead"></p>
+    <p><span data-t="s4.back"></span> <a href="#h-original" data-how="h-original" data-t="s4.back.how"></a></p>
+    <div class="lcd" id="lcd">
+      <div class="line"><strong id="state" role="status"></strong><span id="percent"></span></div>
+      <div class="cells" id="cells" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-t-label="progress"></div>
+      <div class="line small"><span id="detail"></span><span id="left"></span></div>
+    </div>
+    <div class="row">
+      <button type="button" class="btn go" id="flash" data-t="s4.go"></button>
+      <span class="quiet" id="missing"></span>
+    </div>
+    <label class="opt"><input type="checkbox" id="slow"><span><span data-t="s4.slow"></span><small data-t="s4.slow.d"></small></span></label>
+    <div id="result" role="alert"></div>
+    <details id="logbox">
+      <summary data-t="log"></summary>
+      <pre id="log"></pre>
+      <button type="button" class="btn plain" id="copy" data-t="log.copy"></button>
+    </details>
+  </section>
+
+  <section id="s5">
+    <h2><b>5</b><span data-t="s5"></span></h2>
+    <ol class="todo">
+      <li><span data-t="a.off"></span></li>
+      <li><span data-t="a.switch"></span></li>
+      <li><span data-t="a.on"></span><small data-t="a.on.d"></small></li>
+      <li><span data-t="a.call"></span></li>
+      <li><span data-t="a.restore"></span><small data-t="a.restore.d"></small></li>
+    </ol>
+  </section>
+
+  <section id="help">
+    <h2><span data-t="h"></span></h2>
+    <details><summary data-t="h.silent"></summary><p data-t="h.silent.d"></p></details>
+    <details><summary data-t="h.port"></summary><p data-t="h.port.d"></p></details>
+    <details><summary data-t="h.broken"></summary><p data-t="h.broken.d"></p></details>
+    <details id="h-original"><summary data-t="h.original"></summary>
+      <p data-t="h.original.d"></p>
+      <ul>
+        <li data-t="h.original.1"></li>
+        <li data-t="h.original.2"></li>
+      </ul>
+      <p data-t="h.original.region"></p>
+    </details>
+    <details><summary data-t="h.reset"></summary><p data-t="h.reset.d"></p></details>
+  </section>
+</main>
+<footer class="quiet" data-t="foot"></footer>
+
+<dialog id="dlg" aria-labelledby="dlgtitle">
+  <h2 id="dlgtitle" data-t="dlg.title"></h2>
+  <p id="dlgtext"></p>
+  <div class="row">
+    <button type="button" class="btn go" id="yes" data-t="dlg.yes"></button>
+    <button type="button" class="btn plain" id="no" data-t="dlg.no" autofocus></button>
+  </div>
+</dialog>
+
+<script src="protocol.js"></script>
+<script src="fingerprints.js"></script>
+<script src="firmware.js"></script>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

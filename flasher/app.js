@@ -1,0 +1,177 @@
+// The page: keeps the state, draws it in the chosen language and starts the protocol. No firmware logic here.
+(function () {
+  'use strict';
+  const { Boot, FlashError, verdict, inspect, EXPECTED, TEXTS } = globalThis.FT1D;
+  const $ = id => document.getElementById(id);
+  const CELLS = 40;
+
+  let lang = 'en';
+  try { lang = localStorage.getItem('lang') || ''; } catch { lang = ''; }
+  if (!TEXTS[lang]) lang = navigator.language?.toLowerCase().startsWith('pl') ? 'pl' : 'en';
+
+  // phase: idle, checking, checked, starting, erasing, writing, done, failed
+  const S = { phase: 'idle', file: null, reading: false, info: null, stale: false, boot: null, progress: null, error: null, broken: false, log: [] };
+  const busy = () => ['checking', 'starting', 'erasing', 'writing'].includes(S.phase);
+  const flashing = () => ['starting', 'erasing', 'writing'].includes(S.phase);
+
+  function t(key, params = {}) {
+    return (TEXTS[lang][key] ?? key).replace(/\{(\w+)\}/g, (_, k) => k === 'step' ? t('step.' + params.step) : params[k] ?? '');
+  }
+  function el(tag, cls, ...kids) { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e; }
+
+  function log(key, params = {}) {
+    S.log.push({ at: new Date().toLocaleTimeString('pl-PL'), key, params }); drawLog();
+  }
+  const logText = () => S.log.map(l => `${l.at}  ${t(l.key, l.params)}`).join('\n');
+  function drawLog() { $('log').textContent = logText(); $('log').scrollTop = $('log').scrollHeight; $('logbox').hidden = !S.log.length; }
+
+  const range = a => a.map(([s, e]) => [s, e].map(x => x.toString(16).toUpperCase().padStart(6, '0')).join('–')).join(', ');
+  const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+  function drawFile() {
+    const f = S.file, box = $('fileinfo'); box.replaceChildren();
+    $('pick').textContent = t(f ? 's2.other' : 's2.pick');
+    if (S.reading) return box.append(el('p', 'quiet', t('s2.reading')));
+    if (!f) return;
+    const dl = el('dl', '', el('dt', '', '.bin'), el('dd', '', f.name));
+    if (f.md5) dl.append(el('dt', '', 'MD5'), el('dd', '', f.md5), el('dt', '', t('file.sum')), el('dd', '', f.sum));
+    box.append(dl, el('p', 'note ' + (f.ok ? 'good' : 'bad'), t('file.' + f.kind, { ...f, size: f.size.toLocaleString(lang) })));
+  }
+
+  function drawChip() {
+    const box = $('chipinfo'); box.replaceChildren();
+    if (!S.info) return;
+    const { checks, ok } = verdict(S.info), dl = el('dl');
+    const row = (key, got, want) => {
+      const dd = el('dd', checks[key] ? 'ok' : 'no', got || '–');
+      if (!checks[key]) dd.append(el('small', '', t('c.expected', { want })));
+      dl.append(el('dt', '', t('c.' + key)), dd);
+    };
+    row('chip', S.info.chip, EXPECTED.chip);
+    row('memory', range(S.info.areas), range(EXPECTED.areas));
+    row('unit', S.info.unit + ' B', EXPECTED.unit + ' B');
+    const p = el('p', 'note ' + (ok ? 'good' : 'bad'), t(ok ? 'c.good' : 'c.bad'));
+    if (ok && S.phase === 'checked') p.append(' ', t('c.keep'));
+    box.append(dl, p);
+    if (ok && S.stale) box.append(el('p', 'quiet', t('c.stale')));
+  }
+
+  function drawDisplay() {
+    const refused = S.info && !verdict(S.info).ok;
+    $('state').textContent = t('d.' + (S.phase === 'checked' || S.phase === 'idle' && refused ? refused ? 'refused' : 'ready' : S.phase));
+    const p = S.phase === 'done' ? { i: 1, n: 1 } : S.progress, share = p ? p.i / p.n : 0, percent = Math.floor(share * 100);
+    $('percent').textContent = p ? percent + '%' : '';
+    [...$('cells').children].forEach((c, i) => c.classList.toggle('on', i < Math.round(share * CELLS)));
+    $('cells').setAttribute('aria-valuenow', percent);
+    $('detail').textContent = S.info ? S.info.chip : '';
+    $('left').textContent = S.phase === 'writing' && p?.left != null ? t('d.left', { time: clock(p.left) }) : '';
+  }
+
+  function drawResult() {
+    $('checkerror').replaceChildren(); $('result').replaceChildren();
+    const box = $(S.at === 'flash' ? 'result' : 'checkerror');       // next to the button that was used
+    if (S.phase === 'done') return box.append(el('p', 'note good', t('done')));
+    if (!S.error) return;
+    const p = el('p', 'note bad', el('strong', '', t('err.' + S.error.code, S.error.params)));
+    if (S.broken) p.append(el('strong', '', t('rescue.t')), t('rescue.d')); else if (S.error.code !== 'openFailed') p.append(t('safe'));
+    box.append(p);
+  }
+
+  function drawButtons() {
+    const ok = 'serial' in navigator, confirmed = [...$('confirm').querySelectorAll('input')].every(i => i.checked);
+    const ready = S.phase === 'checked' && verdict(S.info).ok;
+    $('nosupport').hidden = ok;
+    $('check').disabled = !ok || busy();
+    $('check').textContent = t(S.phase === 'checking' ? 's3.busy' : S.info ? 's3.again' : 's3.go');
+    $('stop').hidden = S.phase !== 'checking';
+    $('file').disabled = flashing(); $('pick').classList.toggle('off', flashing());
+    $('confirm').disabled = flashing(); $('slow').disabled = flashing();
+    const miss = [!S.file?.ok && 'file', !ready && 'check', !confirmed && 'confirm'].filter(Boolean);
+    $('flash').disabled = busy() || miss.length > 0;
+    $('missing').textContent = busy() || S.phase === 'done' || !miss.length ? '' : t('s4.missing', { list: miss.map(k => t('miss.' + k)).join(', ') });
+  }
+
+  function draw() {
+    document.documentElement.lang = lang; document.title = t('title');
+    document.querySelectorAll('[data-t]').forEach(e => { e.textContent = t(e.dataset.t); });
+    document.querySelectorAll('[data-t-label]').forEach(e => e.setAttribute('aria-label', t(e.dataset.tLabel)));
+    document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === lang));
+    if (S.file) $('dlgtext').textContent = t('dlg.text', { name: S.file.name });
+    drawLog(); update();
+  }
+  function update() { drawFile(); drawChip(); drawDisplay(); drawResult(); drawButtons(); }
+
+  async function take(file) {
+    if (!file || flashing()) return;
+    S.file = null; S.reading = true; update();
+    try { const bytes = new Uint8Array(await file.arrayBuffer()); S.file = { name: file.name, bytes, ...await inspect(bytes) }; }
+    catch (e) { S.error = new FlashError('unexpected', { detail: e.message }); }
+    S.reading = false; update();
+  }
+
+  function fail(e) {
+    S.error = e instanceof FlashError ? e : new FlashError('unexpected', { detail: e.message });
+    S.phase = 'failed'; S.stale = !!S.info;
+    log('err.' + S.error.code, S.error.params);
+  }
+
+  async function check() {
+    let port; S.at = 'check';
+    try { port = await navigator.serial.requestPort(); } catch (e) { if (e.name === 'NotFoundError') return; fail(e); return update(); }
+    await S.boot?.close();
+    // S.broken stays: only a successful flash repairs an interrupted one.
+    Object.assign(S, { phase: 'checking', info: null, stale: false, error: null, progress: null, stopped: false });
+    const { usbVendorId: v, usbProductId: p } = port.getInfo(), h = x => x.toString(16).padStart(4, '0');
+    if (v !== undefined) log('log.port', { id: `${h(v)}:${h(p)}` });
+    const boot = S.boot = new Boot(port, (k, q) => log('log.' + k, q));
+    update();
+    try {
+      S.info = await boot.identify(); S.phase = 'checked';
+      if (!verdict(S.info).ok) { await boot.close(); S.phase = 'idle'; }
+      else boot.link.onlost = () => { if (S.phase === 'checked') { fail(new FlashError('lost')); boot.close(); update(); } };
+    } catch (e) {
+      await boot.close();
+      if (S.stopped) { S.phase = 'idle'; log('log.cancelled'); } else fail(e);
+    }
+    update();
+  }
+
+  async function flash() {
+    const boot = S.boot, started = {}; let lock;
+    Object.assign(S, { phase: 'starting', at: 'flash', error: null, progress: null }); update();
+    boot.log = (k, q) => { log('log.' + k, q); if (k === 'erasing' || k === 'writing') { S.phase = k; if (k === 'writing') started.at = performance.now(); update(); } };
+    try { lock = await navigator.wakeLock?.request('screen'); } catch { /* not essential */ }
+    try {
+      await boot.flash(S.file.bytes, { slow: $('slow').checked, onProgress(i, n) {
+        if (i % 16 && i !== n) return;
+        S.progress = { i, n, left: i < 64 ? null : (performance.now() - started.at) / 1000 / i * (n - i) }; drawDisplay();
+      } });
+      S.phase = 'done'; S.broken = false;
+    } catch (e) { S.broken ||= boot.erasing; fail(e); }
+    await boot.close(); lock?.release().catch(() => {});
+    update();
+  }
+
+  $('cells').append(...Array.from({ length: CELLS }, () => el('i')));
+  document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => {
+    lang = b.dataset.lang; try { localStorage.setItem('lang', lang); } catch { /* not essential */ } draw();
+  }));
+  $('file').addEventListener('change', e => { take(e.target.files[0]); e.target.value = ''; });
+  const drop = $('drop');
+  for (const n of ['dragenter', 'dragover']) drop.addEventListener(n, e => { e.preventDefault(); drop.classList.add('over'); });
+  for (const n of ['dragleave', 'drop']) drop.addEventListener(n, () => drop.classList.remove('over'));
+  for (const n of ['dragover', 'drop']) window.addEventListener(n, e => e.preventDefault());
+  drop.addEventListener('drop', e => take(e.dataTransfer.files[0]));
+  document.querySelectorAll('[data-how]').forEach(a => a.addEventListener('click', () => a.dataset.how.split(' ').forEach(id => { $(id).open = true; })));
+  $('confirm').addEventListener('change', drawButtons);
+  $('check').addEventListener('click', check);
+  $('stop').addEventListener('click', () => { S.stopped = true; S.boot.close(); });
+  $('flash').addEventListener('click', () => { $('dlgtext').textContent = t('dlg.text', { name: S.file.name }); $('dlg').showModal(); });
+  $('no').addEventListener('click', () => $('dlg').close());
+  $('yes').addEventListener('click', () => { $('dlg').close(); if (S.phase === 'checked' && S.file?.ok) flash(); });
+  $('copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(logText()); $('copy').textContent = t('log.copied'); setTimeout(() => { $('copy').textContent = t('log.copy'); }, 1500); } catch { /* the text can be selected by hand */ }
+  });
+  window.addEventListener('beforeunload', e => { if (flashing()) e.preventDefault(); });
+  draw();
+})();

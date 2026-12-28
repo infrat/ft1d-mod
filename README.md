@@ -1,0 +1,37 @@
+# FT1D Mod
+
+Modified main firmware for the **Yaesu FT1DR / FT1DE** handheld radio, based on Yaesu firmware 3.01 (EXP). It adds channel names on the dual band screen, phone-style text input, redesigned APRS and SET menus, and SOTA, POTA, e-mail and WhatsApp messages over APRS.
+
+> **Status: in development, no release yet.** Version 1.0.0 is being prepared. Some features have been used on a real radio, most have been checked only in an emulator. Details: [What has been tested](docs/firmware.md#what-has-been-tested).
+
+## What it changes
+
+- **Channel names on the dual band screen**, in four layouts.
+- **Text input as on the Nokia 3310**: several letters per key, symbols, upper and lower case.
+- **New APRS and SET menus**: larger rows, a scroll bar and key hints.
+- **Services over APRS**: SOTA and POTA self-spots, e-mail, WhatsApp.
+- **APRS list fixes**: messages and stations stay in the order of receiving, even when the clock is wrong.
+
+The first three can be switched off in the SET menu, which brings the original screens back. Full description: [docs/firmware.md](docs/firmware.md).
+
+## Supported radios
+
+| Radio | Supported |
+|---|---|
+| FT1DR / FT1DE, EXP version, main firmware 3.01 | yes |
+| FT1DR, USA version | no |
+| FT1XDR / FT1XDE | no, its firmware is not compatible |
+
+## Downloads
+
+There are no builds yet. They will appear with the first release, listed in the [changelog](CHANGELOG.md).
+
+## Flashing
+
+[`flasher/`](flasher/README.md) is a web page that writes the firmware from Chrome or Edge on a computer, over an SCU-18 or SCU-19 cable. It has been tested only on a simulated radio so far.
+
+**Flashing erases the channels and settings.** Back up the memory to a microSD card first.
+
+## Disclaimer
+
+This is an unofficial project, not affiliated with or endorsed by Yaesu. You use it at your own risk: an interrupted flash leaves the radio unable to start until a flash succeeds. Yaesu and other names are trademarks of their owners.

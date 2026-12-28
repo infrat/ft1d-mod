@@ -1,0 +1,9 @@
+# firmware images and Yaesu files, so that none is added by accident
+*.bin
+*.exe
+*.zip
+*.pdf
+
+.DS_Store
+node_modules/
+.claude/settings.local.json
