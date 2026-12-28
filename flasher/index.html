@@ -53,12 +53,21 @@
 
   <section id="s2">
     <h2><b>2</b><span data-t="s2"></span></h2>
+    <p data-t="s2.lead"></p>
+    <p><a href="https://yaesu.com/product-detail.aspx?Model=FT1DR/XDR&amp;CatName=Legacy" target="_blank" rel="noopener noreferrer" data-t="s2.yaesu"></a></p>
     <div class="drop" id="drop">
-      <input type="file" id="file" accept=".bin,application/octet-stream" class="hide">
+      <input type="file" id="file" accept=".zip,.exe,.bin" class="hide">
       <label for="file" class="btn" id="pick"></label>
       <span class="quiet" data-t="s2.drop"></span>
     </div>
+    <div id="source" aria-live="polite"></div>
+    <fieldset id="versions" hidden>
+      <legend data-t="s2.version"></legend>
+      <div id="choices"></div>
+      <p class="quiet" id="noversions" data-t="s2.none"></p>
+    </fieldset>
     <div id="fileinfo" aria-live="polite"></div>
+    <button type="button" class="btn plain" id="save" data-t="s2.save" hidden></button>
   </section>
 
   <section id="s3">
@@ -171,6 +180,9 @@
 <script src="protocol.js"></script>
 <script src="fingerprints.js"></script>
 <script src="firmware.js"></script>
+<script src="yaesu.js"></script>
+<script src="patch.js"></script>
+<script src="patches.js"></script>
 <script src="i18n.js"></script>
 <script src="app.js"></script>
 </body>

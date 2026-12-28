@@ -24,11 +24,13 @@ The first three can be switched off in the SET menu, which brings the original s
 
 ## Downloads
 
-There are no builds yet. They will appear with the first release, listed in the [changelog](CHANGELOG.md).
+There is no release yet. Releases will contain a **patch file with our changes only**, listed in the [changelog](CHANGELOG.md). This repository does not host any Yaesu firmware, original or modified.
+
+You download the original update package from [yaesu.com](https://yaesu.com/product-detail.aspx?Model=FT1DR/XDR&CatName=Legacy) yourself, and the flasher applies the patch to it in your browser.
 
 ## Flashing
 
-[`flasher/`](flasher/README.md) is a web page that writes the firmware from Chrome or Edge on a computer, over an SCU-18 or SCU-19 cable. It has been tested only on a simulated radio so far.
+[`flasher/`](flasher/README.md) is a web page that builds the modified firmware from the Yaesu package and writes it to the radio from Chrome or Edge on a computer, over an SCU-18 or SCU-19 cable. It can also write the original back. Writing has been tested only on a simulated radio so far.
 
 **Flashing erases the channels and settings.** Back up the memory to a microSD card first.
 

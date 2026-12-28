@@ -1,0 +1,60 @@
+# Tests the flasher and publishes it at https://infrat.github.io/ft1d-mod/ with the versions from the published releases.
+# Runs after a push to main and after a release is published or deleted.
+name: Site
+on:
+  push:
+    branches: [main]
+  pull_request:
+  release:
+    types: [published, unpublished, deleted, edited]
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  # A release runs on its tag, and only main may publish the site, so it starts this workflow again on main.
+  again:
+    if: github.event_name == 'release'
+    runs-on: ubuntu-24.04
+    permissions: { actions: write }
+    steps:
+      - run: gh workflow run site.yml -R "$GITHUB_REPOSITORY" --ref main
+        env: { GH_TOKEN: '${{ github.token }}' }
+
+  build:
+    if: github.event_name != 'release'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - name: Versions from the releases
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          mkdir patches
+          gh release list -R "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases --limit 100 --json tagName --jq '.[].tagName' > tags
+          while read -r tag; do gh release download "$tag" -R "$GITHUB_REPOSITORY" -p '*.json' -D "patches/$tag"; done < tags
+          find patches -name '*.json' -print0 | xargs -0 node flasher/make-patches.mjs > patches.js
+          mv patches.js flasher/patches.js
+          grep -o '"version":"[^"]*"' flasher/patches.js || echo 'no releases yet'
+      - run: node flasher/test/test.mjs
+      - name: Files of the page
+        run: |
+          mkdir site
+          cp flasher/*.html flasher/*.css flasher/*.js site/
+      - if: github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v5
+        with: { path: site }
+
+  publish:
+    if: github.event_name != 'release' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions: { pages: write, id-token: write }
+    concurrency: { group: pages, cancel-in-progress: false }
+    environment: { name: github-pages, url: '${{ steps.pages.outputs.page_url }}' }
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@v5

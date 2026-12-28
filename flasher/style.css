@@ -61,7 +61,9 @@ aside ul { margin: 0 0 1.5rem; padding-left: 1.1rem; font-size: .95rem; }
 
 .drop { display: flex; flex-wrap: wrap; gap: .75rem 1rem; align-items: center; padding: 1.25rem; border: 2px dashed var(--line); border-radius: 8px; }
 .drop.over { border-color: var(--accent); }
-#fileinfo:not(:empty) { margin-top: 1rem; }
+#source:not(:empty), #fileinfo:not(:empty) { margin-top: 1rem; }
+#versions { margin-top: 1rem; }
+#choices { margin-bottom: .5rem; }
 dl { display: grid; grid-template-columns: max-content 1fr; gap: .25rem 1rem; margin: 0 0 1rem; }
 dt { color: var(--quiet); }
 dd { margin: 0; font-family: var(--mono); font-size: .92rem; overflow-wrap: anywhere; }
@@ -74,7 +76,8 @@ a { color: var(--accent); }
 legend { float: left; width: 100%; margin-bottom: .4rem; padding: 0; font-weight: 600; }
 legend + * { clear: both; }
 label:has([type=checkbox]) { display: flex; gap: .75rem; padding: .45rem 0; cursor: pointer; }
-[type=checkbox] { flex: none; width: 1.25rem; height: 1.25rem; margin: .15rem 0 0; accent-color: var(--accent); }
+label:has([type=radio]) { display: flex; gap: .75rem; padding: .45rem 0; cursor: pointer; }
+[type=radio], [type=checkbox] { flex: none; width: 1.25rem; height: 1.25rem; margin: .15rem 0 0; accent-color: var(--accent); }
 .opt { margin-bottom: 1rem; }
 
 .lcd { margin-bottom: 1.25rem; padding: 1rem 1.1rem; border: 6px solid #23292c; border-radius: 10px; background: var(--lcd); color: var(--lcd-ink); font-family: var(--mono); }

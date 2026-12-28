@@ -1,7 +1,7 @@
 // The page: keeps the state, draws it in the chosen language and starts the protocol. No firmware logic here.
 (function () {
   'use strict';
-  const { Boot, FlashError, verdict, inspect, EXPECTED, TEXTS } = globalThis.FT1D;
+  const { Boot, FlashError, verdict, inspect, unpack, applyPatch, PATCHES, EXPECTED, TEXTS } = globalThis.FT1D;
   const $ = id => document.getElementById(id);
   const CELLS = 40;
 
@@ -10,7 +10,8 @@
   if (!TEXTS[lang]) lang = navigator.language?.toLowerCase().startsWith('pl') ? 'pl' : 'en';
 
   // phase: idle, checking, checked, starting, erasing, writing, done, failed
-  const S = { phase: 'idle', file: null, reading: false, info: null, stale: false, boot: null, progress: null, error: null, broken: false, log: [] };
+  // base: the original taken from the user's file; choice: a patch or null for the original; file: what will be written
+  const S = { phase: 'idle', base: null, choice: PATCHES[0] ?? null, problem: null, file: null, reading: false, info: null, stale: false, boot: null, progress: null, error: null, broken: false, log: [] };
   const busy = () => ['checking', 'starting', 'erasing', 'writing'].includes(S.phase);
   const flashing = () => ['starting', 'erasing', 'writing'].includes(S.phase);
 
@@ -29,13 +30,32 @@
   const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
   function drawFile() {
-    const f = S.file, box = $('fileinfo'); box.replaceChildren();
-    $('pick').textContent = t(f ? 's2.other' : 's2.pick');
+    const f = S.file, box = $('fileinfo'); box.replaceChildren(); $('source').replaceChildren();
+    $('pick').textContent = t(f || S.base ? 's2.other' : 's2.pick');
+    $('save').hidden = !f?.ok || !S.base;
+    drawVersions();
+    if (S.base) $('source').append(el('p', 'note good', t('s2.found', { name: S.base.name })));
     if (S.reading) return box.append(el('p', 'quiet', t('s2.reading')));
+    if (S.problem) box.append(el('p', 'note bad', t('file.' + S.problem)));
     if (!f) return;
     const dl = el('dl', '', el('dt', '', '.bin'), el('dd', '', f.name));
     if (f.md5) dl.append(el('dt', '', 'MD5'), el('dd', '', f.md5), el('dt', '', t('file.sum')), el('dd', '', f.sum));
     box.append(dl, el('p', 'note ' + (f.ok ? 'good' : 'bad'), t('file.' + f.kind, { ...f, size: f.size.toLocaleString(lang) })));
+  }
+
+  const versions = [...PATCHES, null];                              // null: the original
+  function drawVersions() {
+    $('versions').hidden = !S.base; $('versions').disabled = flashing(); $('noversions').hidden = PATCHES.length > 0;
+    if ($('choices').lang !== lang) {                                // only when the language changes, so that the keyboard focus stays
+      $('choices').lang = lang;
+      $('choices').replaceChildren(...versions.map(p => {
+        const input = el('input'); input.type = 'radio'; input.name = 'version';
+        input.addEventListener('change', () => choose(p));
+        const about = p ? t('s2.build', { build: p.build ?? '–' }) : t('s2.original.d');
+        return el('label', '', input, el('span', '', p ? p.name : t('s2.original'), el('small', '', about)));
+      }));
+    }
+    $('choices').querySelectorAll('input').forEach((i, n) => { i.checked = versions[n] === S.choice; });
   }
 
   function drawChip() {
@@ -103,10 +123,36 @@
 
   async function take(file) {
     if (!file || flashing()) return;
-    S.file = null; S.reading = true; update();
-    try { const bytes = new Uint8Array(await file.arrayBuffer()); S.file = { name: file.name, bytes, ...await inspect(bytes) }; }
-    catch (e) { S.error = new FlashError('unexpected', { detail: e.message }); }
+    const job = S.job = {}, late = () => S.job !== job;               // late: another file or version was chosen in the meantime
+    S.file = null; S.problem = null; S.reading = true; update();
+    try {
+      let bytes = new Uint8Array(await file.arrayBuffer()), name = file.name;
+      const found = await unpack(name, bytes, async b => (await inspect(b)).kind === 'original');
+      if (found) { bytes = found.image; name = found.program; }
+      const info = await inspect(bytes);
+      if (late()) return;
+      if (info.kind === 'original') { S.base = { name, bytes }; return await build(); }
+      S.base = null; S.file = { name, bytes, ...info };
+    } catch (e) { if (late()) return; S.base = null; S.problem = e.kind ?? 'unreadable'; }
     S.reading = false; update();
+  }
+
+  function choose(p) { if (!flashing()) { S.choice = p; S.problem = null; build(); } }
+
+  async function build() {                                            // the chosen version from the original
+    const job = S.job = {}, p = S.choice, base = S.base; let file = null, problem = S.problem;
+    S.file = null; S.reading = !!base; update();
+    if (base) try {
+      const bytes = p ? await applyPatch(base.bytes, p) : base.bytes;
+      file = { name: `ft1d_3.01_${p ? p.name.toLowerCase().replace(/[^a-z0-9.-]+/g, '_') : 'original'}.bin`, bytes, ...await inspect(bytes) };
+    } catch (e) { problem = e.kind ?? 'unreadable'; }
+    if (S.job !== job) return;
+    Object.assign(S, { file, problem, reading: false }); update();
+  }
+
+  function save() {
+    const a = el('a'), url = URL.createObjectURL(new Blob([S.file.bytes], { type: 'application/octet-stream' }));
+    a.href = url; a.download = S.file.name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 10000);
   }
 
   function fail(e) {
@@ -163,6 +209,7 @@
   for (const n of ['dragover', 'drop']) window.addEventListener(n, e => e.preventDefault());
   drop.addEventListener('drop', e => take(e.dataTransfer.files[0]));
   document.querySelectorAll('[data-how]').forEach(a => a.addEventListener('click', () => a.dataset.how.split(' ').forEach(id => { $(id).open = true; })));
+  $('save').addEventListener('click', save);
   $('confirm').addEventListener('change', drawButtons);
   $('check').addEventListener('click', check);
   $('stop').addEventListener('click', () => { S.stopped = true; S.boot.close(); });

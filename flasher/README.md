@@ -1,6 +1,6 @@
 # FT1D Flasher
 
-A web page that writes the main firmware to a Yaesu FT1DR/DE (EXP version) over Web Serial. In Polish and English, no dependencies, no build step.
+A web page that takes the original firmware out of the Yaesu update package, applies the chosen version of our changes and writes the result to a Yaesu FT1DR/DE (EXP version) over Web Serial. In Polish and English, no dependencies, no build step.
 
 **Status: tested only on a simulated radio.** The bytes it sends are the same as from `ft1d_flash.py`, which has been used on a real radio, plus one read-only query (`25`, the memory range). Not yet checked with a real radio and cable: Web Serial itself, above all closing and reopening the port when the speed changes to 38400 bit/s. If that fails, "Stay at 19,200 bit/s" avoids it.
 
@@ -11,22 +11,33 @@ Chrome or Edge on a computer. Web Serial needs HTTPS or localhost:
 
 Then open http://localhost:8765. To publish, copy the files to any static HTTPS host. The page makes no network requests, and its Content-Security-Policy forbids them.
 
+## From the Yaesu package to the image
+1. The user chooses `FT1D_Firmware_Update_0908.zip` from [yaesu.com](https://yaesu.com/product-detail.aspx?Model=FT1DR/XDR&CatName=Legacy), as downloaded. The updater `.exe` or the unpacked original `.bin` works too.
+2. `yaesu.js` finds the updater in it, decrypts the firmware and accepts only the original 3.01 (EXP).
+3. `patch.js` applies the chosen version. The result is used only when its SHA-256 is the one in the patch file.
+4. The image is written to the radio or saved as a `.bin` file. The original can be chosen too, to go back to it.
+
+The versions come from the [releases](https://github.com/infrat/ft1d-mod/releases) of this repository. When the site is published, `.github/workflows/site.yml` makes `patches.js` from their patch files. In the repository `patches.js` is empty, so a local copy offers only the original. To fill it:
+
+    node make-patches.mjs FILE.json ... > patches.js
+
 ## What is checked
 | What | How |
 |---|---|
 | processor, memory range, block size | read from the radio, compared with `EXPECTED` in `protocol.js`; anything else blocks flashing |
 | model, region, version | the user confirms them, because the boot program does not report them and the old firmware cannot be read. The Yaesu program does not check them either |
+| patch file | made for this original, addresses in range and in order, SHA-256 of the result |
 | firmware file | size, vector table and hashes of 4 KB blocks against the original 3.01 (EXP). USA images and foreign files are refused. At most 40 changed blocks |
 | result | the sum of the memory reported by the radio against the file |
 
 `EXPECTED` comes from a single radio. If another genuine FT1D reports something else, extend it.
 
 ## Files
-`protocol.js` boot mode protocol · `firmware.js` image check · `fingerprints.js` hashes of the originals, made by `make-fingerprints.mjs` · `i18n.js` all texts · `app.js` page logic · `test/radio.js` simulated radio
+`protocol.js` boot mode protocol · `firmware.js` image check · `fingerprints.js` hashes of the originals, made by `make-fingerprints.mjs` · `yaesu.js` ZIP, updater and its cipher · `patch.js` patch files · `patches.js` released versions, made by `make-patches.mjs` · `i18n.js` all texts · `app.js` page logic · `test/radio.js` simulated radio · `test/package.js` made-up Yaesu package
 
-**No Yaesu firmware belongs here**, only its hashes.
+**No Yaesu firmware belongs here**, only its hashes and the patch files with our changes.
 
 ## Tests
-    node test/test.mjs [EXP.bin [USA.bin [PATCHED.bin ...]]]
+    node test/test.mjs [EXP.bin [USA.bin [PATCHED.bin ...]]] [PACKAGE.zip [PATCH.json]]
 
 Without the files, the checks that need Yaesu images are skipped.

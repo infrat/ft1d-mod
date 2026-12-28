@@ -1,9 +1,11 @@
 // Tests of the protocol, the image check and the texts on a simulated radio. No real port is used.
-// usage: node test/test.mjs [EXP.bin [USA.bin [PATCHED.bin ...]]]     without the files the checks that need Yaesu images are skipped
+// usage: node test/test.mjs [EXP.bin [USA.bin [PATCHED.bin ...]]] [PACKAGE.zip [PATCH.json]]
+// Without the files the checks that need Yaesu images are skipped. PATCH.json is the patch file of the last PATCHED.bin.
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import '../protocol.js'; import '../fingerprints.js'; import '../firmware.js'; import '../i18n.js'; import './radio.js';
-const { Boot, inspect, md5, verdict, TEXTS } = globalThis.FT1D, { Radio } = globalThis;
+import '../protocol.js'; import '../fingerprints.js'; import '../firmware.js'; import '../i18n.js'; import '../yaesu.js'; import '../patch.js'; import '../patches.js'; import './radio.js';
+import { updater, zip } from './package.js';
+const { Boot, inspect, md5, verdict, unpack, parsePatch, applyPatch, PATCHES, TEXTS } = globalThis.FT1D, { Radio } = globalThis;
 
 const img = new Uint8Array(0x100000).fill(0xff);                 // a made-up image with blank blocks inside
 for (let i = 0; i < 0x18000; i++) img[i] = i * 7 + (i >> 8);
@@ -20,6 +22,11 @@ async function run(fault, { slow = false, only = false, image = img } = {}) {
 const good = async (f, o = {}) => { const x = await run(f, o); return !x.error && !x.r.err && !x.erasing && x.r.log.at(-1) === 'sum' && same(x.r.flash, o.image ?? img) && x || Promise.reject(x.error ?? x.r.err ?? x.r.log); };
 const bad = async (f, code, erasing) => { const x = await run(f); if (x.error?.code !== code || x.erasing !== erasing || x.r.err) throw x.error ?? x.r.err ?? 'no error'; return x; };
 const untouched = r => r.flash.every(x => x === 0x5a);
+const sha = b => createHash('sha256').update(b).digest('hex'), text = s => new TextEncoder().encode(s);
+const isImg = async b => same(b, img);
+const other = img.slice(); other[5] ^= 1;
+const patchOf = (from, to, changes) => ({ format: 'ft1d-patch-1', name: 'N0CALL 1.0.0', version: '1.0.0', build: '123456', base: { sha256: sha(from) }, result: { sha256: sha(to) }, changes });
+const kind = async f => { try { await f(); return 'no error'; } catch (e) { return e.kind ?? e; } };
 const must = (ok, why) => { if (!ok) throw new Error(why); };
 
 const T = {
@@ -49,6 +56,33 @@ const T = {
     must((await inspect(new Uint8Array(1000))).kind === 'size', 'size'); must((await inspect(img)).kind === 'foreign', 'foreign');
     must((await inspect(Uint8Array.from([0x4d, 0x5a, 0, 0]))).kind === 'installer', 'exe'); must((await inspect(new Uint8Array(0))).kind === 'size', 'empty');
   },
+  'a package: the image from a ZIP in a ZIP, other programs skipped': async () => {
+    const inner = zip({ 'a/driver.exe': text('MZ nothing here'), 'a/tool.exe': updater(img, { resource: 'OTHER' }), 'a/readme.pdf': text('x'), 'a/main(EXP).exe': updater(img) });
+    const r = await unpack('all.zip', zip({ 'USA.zip': zip({ 'main(USA).exe': updater(other) }), 'EXP.zip': inner }, true), isImg);
+    must(r?.program === 'main(EXP).exe' && same(r.image, img), r?.program);
+  },
+  'a package without the wanted image gives the one it has': async () => { const r = await unpack('u.zip', zip({ 'main(USA).exe': updater(other) }), isImg); must(same(r.image, other), 'image'); },
+  'the updater alone, built in another time zone': async () => {
+    for (const zone of [9, -5]) { const r = await unpack('main.exe', updater(img, { zone }), isImg); must(r?.program === 'main.exe' && same(r.image, img), zone); }
+  },
+  'files without firmware': async () => {
+    const z = zip({ 'main.exe': updater(img) }), broken = z.slice(); broken.fill(0, 100, 5000);
+    for (const [n, b] of Object.entries({ image: img, empty: new Uint8Array(0), exe: text('MZ'), zip: text('PK'), cut: z.slice(0, 9000), broken, none: zip({ 'a.txt': text('x') }) })) must(await unpack(n, b, isImg) === null, n);
+  },
+  'a patch gives the exact image': async () => {
+    const to = img.slice(), was = sha(img); to.set([1, 2, 3], 0x100); to.set([9], 0xfffff);
+    const r = await applyPatch(img, parsePatch(JSON.stringify(patchOf(img, to, [['000100', 'AQID'], ['0fffff', 'CQ==']])))); must(same(r, to), 'image'); must(sha(img) === was, 'the original was changed');
+  },
+  'wrong patches are refused': async () => {
+    const good = patchOf(img, other, [['000005', Buffer.from([other[5]]).toString('base64')]]), P = (c, o = {}) => kind(() => applyPatch(img, { ...good, changes: c ?? good.changes, ...o }));
+    must(await P() === 'no error', 'good');
+    must(await P(null, { base: { sha256: sha(other) } }) === 'otherBase', 'base'); must(await P([]) === 'wrongResult', 'result');
+    for (const c of [[['0fffff', 'AQID']], [['000100', 'AQID'], ['000101', 'AQID']], [['000100', '*']]]) must(await P(c) === 'badPatch', JSON.stringify(c));
+    for (const s of ['{', '{}', 'null', JSON.stringify({ ...good, format: 'x' }), JSON.stringify({ ...good, changes: [[1, 2]] }), JSON.stringify({ ...good, name: 5 })]) must(await kind(async () => parsePatch(s)) === 'badPatch', s);
+  },
+  'the versions on the page are valid patches of the original': () => {
+    for (const p of PATCHES) { parsePatch(JSON.stringify(p)); must(p.base.sha256 === globalThis.FT1D.PRINTS.exp.sha256 && !/dev/.test(p.version), p.name); }
+  },
   'both languages have the same texts': () => {
     const [p, e] = [TEXTS.pl, TEXTS.en].map(t => Object.keys(t).sort()); must(String(p) === String(e), p.filter(k => !e.includes(k)) + ' / ' + e.filter(k => !p.includes(k)));
     for (const k of p) { const v = t => String((t[k].match(/\{\w+\}/g) ?? []).sort()); must(v(TEXTS.pl) === v(TEXTS.en), k); }
@@ -57,14 +91,18 @@ const T = {
     const at = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
     const used = [...at('index.html').matchAll(/data-t(?:-label)?="([^"]+)"/g), ...at('app.js').matchAll(/\bt\('([^'$]+)'/g)].map(m => m[1]).filter(k => !k.endsWith('.'));
     const steps = [...at('protocol.js').matchAll(/ask\('(\w+)'/g)].map(m => 'step.' + m[1]), errors = [...at('protocol.js').matchAll(/FlashError\('(\w+)'/g)].map(m => 'err.' + m[1]);
-    const logs = [...at('protocol.js').matchAll(/this\.log\('(\w+)'/g)].map(m => 'log.' + m[1]), miss = [...used, ...steps, ...errors, ...logs].filter(k => !(k in TEXTS.en));
-    must(used.length > 40 && !miss.length, miss);
+    const kinds = ['firmware.js', 'patch.js', 'app.js'].flatMap(f => [...at(f).matchAll(/(?:kind: |PatchError\(|problem = )'(\w+)'/g)]).map(m => 'file.' + m[1]);
+    const logs = [...at('protocol.js').matchAll(/this\.log\('(\w+)'/g)].map(m => 'log.' + m[1]), miss = [...used, ...steps, ...errors, ...kinds, ...logs].filter(k => !(k in TEXTS.en));
+    must(used.length > 40 && kinds.length > 6 && !miss.length, miss);
   },
 };
-const [exp, usa, ...patched] = process.argv.slice(2).map(f => new Uint8Array(readFileSync(f)));
+const [exp, usa, ...patched] = process.argv.slice(2).filter(f => f.endsWith('.bin')).map(f => new Uint8Array(readFileSync(f)));
+const [pack, json] = ['.zip', '.json'].map(x => process.argv.slice(2).find(f => f.endsWith(x)));
 if (exp) T['original EXP: recognized and flashed'] = async () => { must((await inspect(exp)).kind === 'original', 'kind'); await good({}, { image: exp }); };
 if (usa) T['USA image is refused'] = async () => { const i = await inspect(usa); must(i.kind === 'usa' && !i.ok, i.kind); };
 patched.forEach((p, n) => { T['modified image ' + (n + 1)] = async () => { const i = await inspect(p); must(i.ok && i.kind === 'modified', JSON.stringify(i)); }; });
+if (exp && pack) T['the real package gives the original'] = async () => { const r = await unpack(pack, new Uint8Array(readFileSync(pack)), async b => (await inspect(b)).kind === 'original'); must(r && same(r.image, exp), r?.program); };
+if (exp && json) T['the patch file gives the modified image'] = async () => must(same(await applyPatch(exp, parsePatch(readFileSync(json, 'utf8'))), patched.at(-1)), 'image');
 
 let errors = 0;
 for (const [name, f] of Object.entries(T)) {
