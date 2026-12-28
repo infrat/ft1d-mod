@@ -2,7 +2,7 @@
 
 Modified main firmware for the **Yaesu FT1DR / FT1DE** handheld radio, based on Yaesu firmware 3.01 (EXP). It adds channel names on the dual band screen, phone-style text input, redesigned APRS and SET menus, and SOTA, POTA, e-mail and WhatsApp messages over APRS.
 
-> **Status: in development, no release yet.** Version 1.0.0 is being prepared. Some features have been used on a real radio, most have been checked only in an emulator. Details: [What has been tested](docs/firmware.md#what-has-been-tested).
+> **Status: 1.0.0, the first release. Experimental.** It has been tested in an emulator; this exact version has not been written to a radio yet. Some of its features were used on a real radio in earlier builds. Details: [What has been tested](docs/firmware.md#what-has-been-tested).
 
 ## What it changes
 
@@ -24,13 +24,13 @@ The first three can be switched off in the SET menu, which brings the original s
 
 ## Downloads
 
-There is no release yet. Releases will contain a **patch file with our changes only**, listed in the [changelog](CHANGELOG.md). This repository does not host any Yaesu firmware, original or modified.
+The [releases](https://github.com/infrat/ft1d-mod/releases) contain a **patch file with our changes only**. What is new: [changelog](CHANGELOG.md). This repository does not host any Yaesu firmware, original or modified.
 
 You download the original update package from [yaesu.com](https://yaesu.com/product-detail.aspx?Model=FT1DR/XDR&CatName=Legacy) yourself, and the flasher applies the patch to it in your browser.
 
 ## Flashing
 
-[`flasher/`](flasher/README.md) is a web page that builds the modified firmware from the Yaesu package and writes it to the radio from Chrome or Edge on a computer, over an SCU-18 or SCU-19 cable. It can also write the original back. Writing has been tested only on a simulated radio so far.
+**[infrat.github.io/ft1d-mod](https://infrat.github.io/ft1d-mod/)** is a web page that builds the modified firmware from the Yaesu package and writes it to the radio from Chrome or Edge on a computer, over an SCU-18 or SCU-19 cable. It can also write the original back. Writing has been tested only on a simulated radio so far. How it works: [flasher/README.md](flasher/README.md).
 
 **Flashing erases the channels and settings.** Back up the memory to a microSD card first.
 

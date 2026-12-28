@@ -2,7 +2,7 @@
 
 The numbers are versions of this firmware. All of them are based on the Yaesu main firmware 3.01 (EXP).
 
-## 1.0.0 (unreleased)
+## 1.0.0 (2026-12-29)
 
 - Channel names on the dual band screen, four modes.
 - Text input, APRS menus and SET menus as on the Nokia 3310.
