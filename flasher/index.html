@@ -163,11 +163,59 @@
           <li data-t="need.power"></li>
           <li data-t="need.card"></li>
         </ul>
-        <div class="switch" role="img" data-t-label="sw.alt">
-          <div class="slot"><i></i></div>
-          <span class="on" data-t="sw.write"></span>
-          <span data-t="sw.normal"></span>
-        </div>
+        <svg class="switch" viewBox="0 0 240 214" role="img" data-t-label="sw.alt">
+          <defs>
+            <linearGradient id="sw-fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#39444a" stop-opacity="0"/><stop offset=".8" stop-color="#39444a"/></linearGradient>
+            <linearGradient id="sw-metal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b8780"/><stop offset="1" stop-color="#69655f"/></linearGradient>
+            <clipPath id="sw-lens"><circle cx="0" cy="0" r="60"/></clipPath>
+            <clipPath id="sw-hole"><circle cx="0" cy="0" r="35"/></clipPath>
+          </defs>
+          <!-- the back of the radio without the battery -->
+          <path fill="url(#sw-fade)" d="M80 0h10l3 27H77z"/>
+          <path fill="#39444a" d="M13 16q0-3 3-3h15q3 0 3 3v11H13z"/>
+          <path stroke="#1d2326" stroke-width="1.5" d="M17.5 15v8m4-8v8m4-8v8m4-8v8"/>
+          <rect x="4" y="23" width="104" height="180" rx="9" fill="#2a3236" stroke="#4a585e"/>
+          <rect x="11" y="31" width="90" height="165" rx="3" fill="url(#sw-metal)"/>
+          <path fill="#57534e" d="M15 34h18v8H15zm64 0h18v8H79z"/>
+          <rect x="38" y="34" width="36" height="14" rx="1" fill="#23292c"/>
+          <rect x="37" y="52" width="38" height="17" rx="8.5" fill="#1d5148"/>
+          <g fill="#e3bd62"><circle cx="46.5" cy="60.5" r="2.6"/><circle cx="56" cy="60.5" r="2.6"/><circle cx="65.5" cy="60.5" r="2.6"/></g>
+          <rect x="26" y="75" width="60" height="34" rx="2.5" fill="#e8e6e0"/>
+          <text class="sw-model" x="56" y="86" text-anchor="middle">FT1D</text>
+          <path stroke="#23292c" stroke-width=".7" d="M30 89.500h52"/>
+          <path stroke="#23292c" stroke-width="7" stroke-dasharray="1 1.2 2 1 .8 1.5 1.5 .9" d="M34 99h44"/>
+          <g fill="#4a4742"><circle cx="17" cy="190" r="2.8"/><circle cx="95" cy="190" r="2.8"/></g>
+          <!-- from the opening to its close-up -->
+          <path class="sw-beam" d="M47.5 139.4 141.4 73A60 60 0 0 0 166.5 181.200L52.9 162.800A13 13 0 0 1 47.5 139.400z"/>
+          <path fill="#57534e" d="M46.5 143.500A11 11 0 1 1 46.5 156.500H43q-2 0-2-2v-9q0-2 2-2z"/>
+          <circle cx="55" cy="150" r="7" fill="#28503a"/><path fill="#14191b" d="M59 144.300a7 7 0 0 1 0 11.400v-4.200h-3v-3h3z"/>
+          <circle class="sw-ring" cx="55" cy="150" r="14.5"/>
+          <g transform="translate(176 122)">
+            <g clip-path="url(#sw-lens)">
+              <circle r="60" fill="url(#sw-metal)"/>
+              <path fill="#5f5b55" stroke="#a5a098" d="M-41-26A48.5 48.5 0 1 1-41 26H-51q-5 0-5-5v-42q0-5 5-5z"/>
+              <circle r="35" fill="#28503a"/>
+              <g clip-path="url(#sw-hole)">
+                <path fill="none" stroke="#3b6b50" stroke-width="1.5" d="M-7-20H-1V-34M-6 19V34M-30-1h9"/>
+                <g fill="#d9935f"><circle cx="-7" cy="-20" r="3.5"/><circle cx="-6" cy="19" r="3.5"/></g>
+                <rect x="-24" y="-8" width="10" height="14" rx="5" fill="#14191b"/>
+                <g fill="#b9b6ae"><circle cx="-19" cy="-4" r="2.8"/><circle cx="-19" cy="2.5" r="2.3"/></g>
+                <path fill="#14191b" d="M13-24h24v48H13z"/>
+                <path fill="#2f393d" d="M17-19h5v38h-5z"/>
+                <rect class="sw-lever" x="0" y="-7" width="23" height="14" rx="3"/>
+              </g>
+              <circle r="35" fill="none" stroke="#b5b0a7" stroke-width="1.5"/>
+              <g class="sw-cap">
+                <path fill="#2a3236" stroke="#14191b" d="M-41-26A48.5 48.5 0 1 1-41 26H-51q-5 0-5-5v-42q0-5 5-5z"/>
+                <circle r="38" fill="none" stroke="#465258" stroke-width="2"/>
+                <path stroke="#465258" stroke-width="2" stroke-linecap="round" d="M-50-10v20m5-20v20"/>
+              </g>
+            </g>
+            <circle class="sw-rim" r="60"/>
+          </g>
+          <g class="sw-up"><text x="176" y="44" text-anchor="middle" data-t="sw.write"></text><path d="m176 50 5 7h-10z"/></g>
+          <g class="sw-down"><path d="m176 194 5-7h-10z"/><text x="176" y="209" text-anchor="middle" data-t="sw.normal"></text></g>
+        </svg>
       </aside>
     </div>
   </section>

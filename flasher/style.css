@@ -123,10 +123,45 @@ footer p { margin: 0 0 .25rem; }
 .todo li { margin-bottom: .7rem; padding-left: .25rem; }
 .todo li::marker { color: var(--quiet); font-variant-numeric: tabular-nums; }
 aside ul { margin: 0 0 1.5rem; padding-left: 1.1rem; font-size: .95rem; }
-.switch { display: grid; grid-template-columns: 2.25rem auto; grid-template-rows: 1fr 1fr; column-gap: .75rem; align-items: center; width: max-content; font-size: .9rem; color: var(--quiet); }
-.slot { grid-row: 1 / 3; height: 4.5rem; padding: .3rem; border: 2px solid var(--ink); border-radius: 6px; background: var(--bg); }
-.slot i { display: block; height: 50%; border-radius: 3px; background: var(--go); }
-.switch .on { color: var(--ink); font-weight: 600; }
+.switch { display: block; width: 100%; max-width: 20rem; font: 500 14px/1 system-ui, sans-serif; }
+.sw-model { fill: #23292c; font: 700 9px/1 var(--label); letter-spacing: .08em; }
+.sw-beam { fill: var(--go); opacity: .2; }
+.sw-ring, .sw-rim { fill: none; stroke: var(--go); stroke-width: 2.5; }
+.sw-lever { fill: #f08a50; transform: translateY(-12px); }
+.sw-cap { opacity: 0; }
+.sw-up { fill: var(--go); font-weight: 700; }
+.sw-down { fill: var(--quiet); }
+/* the cap comes off, the lever goes up; without motion only the end of it is shown */
+@media (prefers-reduced-motion: no-preference) {
+  .sw-lever, .sw-cap, .sw-up, .sw-down { animation: 7s ease-in-out infinite; }
+  .sw-lever { animation-name: sw-lever; }
+  .sw-cap { animation-name: sw-cap; }
+  .sw-up { animation-name: sw-up; }
+  .sw-down { animation-name: sw-down; }
+  .switch:hover * { animation-play-state: paused; }
+}
+@keyframes sw-cap {
+  0% { opacity: 0; transform: none; }
+  6%, 16% { opacity: 1; transform: none; }
+  20% { opacity: 1; transform: rotate(5deg) scale(1.05); }
+  32% { opacity: 1; transform: translate(35px, 125px) rotate(35deg) scale(1.05); }
+  33%, 100% { opacity: 0; transform: translate(35px, 125px) rotate(35deg) scale(1.05); }
+}
+@keyframes sw-lever {
+  0%, 7% { transform: translateY(-12px); }
+  8%, 42% { transform: translateY(12px); }
+  52%, 100% { transform: translateY(-12px); }
+}
+@keyframes sw-up {
+  0% { fill: var(--go); }
+  6%, 46% { fill: var(--quiet); }
+  52%, 100% { fill: var(--go); }
+}
+@keyframes sw-down {
+  0% { fill: var(--quiet); }
+  6%, 42% { fill: var(--ink); }
+  50%, 100% { fill: var(--quiet); }
+}
 
 .btn { display: inline-flex; align-items: center; min-height: 2.75rem; padding: .5rem 1.1rem; border: 1px solid transparent; border-radius: 8px; background: var(--accent); color: var(--on-accent); font: 600 1rem/1.2 system-ui, sans-serif; text-decoration: none; cursor: pointer; }
 .btn:hover { filter: brightness(1.1); }
