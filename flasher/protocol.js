@@ -10,8 +10,8 @@
   const ACK = 0x06;
   const SIZE = 0x100000;
 
-  // What the boot program of a real FT1DE (EXP) reported. The Yaesu program accepts any answer.
-  const EXPECTED = { chip: '4C01R5F61658R', areas: [[0, SIZE - 1]], unit: 128 };
+  // Any processor is accepted, as in the Yaesu program. A real FT1DE (EXP) reported 4C01R5F61658R and blocks of 128 bytes.
+  const UNITS = [64, 128, 256, 512, 1024];  // block sizes this code can write, as in ft1d_flash.py
 
   class FlashError extends Error {
     constructor(code, params = {}) { super(code + ' ' + JSON.stringify(params)); this.code = code; this.params = params; }
@@ -149,11 +149,9 @@
       await this.ask('select', withSum([0x10, code.length, ...code]));
       await this.ask('clocks', [0x21], { ok: 0x31, frame: true });
       await this.ask('clock', withSum([0x11, 1, 1]));
-      const a = await this.ask('memory', [0x25], { ok: 0x35, frame: true });
-      const areas = [];
-      for (let i = 3; i + 8 <= a.length - 1; i += 8) areas.push([be(a, i, 4), be(a, i + 4, 4)]);
-      const u = await this.ask('unit', [0x27], { ok: 0x37, frame: true });
-      this.info = { chip, areas, unit: be(u, 2, 2), baud: this.link.baud };
+      const u = await this.ask('unit', [0x27], { ok: 0x37, frame: true }), unit = be(u, 2, 2);
+      if (!UNITS.includes(unit)) throw new FlashError('unknownUnit', { unit });
+      this.info = { chip, unit, baud: this.link.baud };
       return this.info;
     }
 
@@ -178,7 +176,7 @@
     }
 
     async flash(img, { slow = false, onProgress = () => {} } = {}) {
-      if (!this.info || !verdict(this.info).ok) throw new FlashError('notChecked');
+      if (!this.info) throw new FlashError('notChecked');
       if (img.length !== SIZE) throw new FlashError('size');
       await this.speedUp(slow);
       this.erasing = true; this.log('erasing');
@@ -205,14 +203,5 @@
 
   const sum32 = v => v.toString(16).toUpperCase().padStart(8, '0');
 
-  function verdict(info) {
-    const checks = {
-      chip: info.chip === EXPECTED.chip,
-      memory: JSON.stringify(info.areas) === JSON.stringify(EXPECTED.areas),
-      unit: info.unit === EXPECTED.unit,
-    };
-    return { checks, ok: checks.chip && checks.memory && checks.unit };
-  }
-
-  root.FT1D = Object.assign(root.FT1D || {}, { Boot, FlashError, verdict, EXPECTED, SIZE, sum32, total });
+  root.FT1D = Object.assign(root.FT1D || {}, { Boot, FlashError, SIZE, sum32, total });
 })(globalThis);

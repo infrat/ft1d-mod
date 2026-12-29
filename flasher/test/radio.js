@@ -1,5 +1,5 @@
 // A simulated radio in write mode, seen as a Web Serial port. Rejects anything that is out of order.
-// Faults: mute, start, chip, areas, unit, die, unplug, fail, erase, flip, noise, and counters baud, sum10, sum50.
+// Faults: mute, start, chip, unit, die, unplug, fail, erase, flip, noise, and counters baud, sum10, sum50.
 (function (root) {
   'use strict';
   const SIZE = 0x100000;
@@ -62,7 +62,6 @@
         case 'clocks': if (this.expect(0x21)) { this.frame(0x31, [0, 1]); this.state = 'clock'; } return true;
         case 'clock': return again(this.cmd(0x11, 1, 0x91), r => { if (r[0] !== 1) return this.bad('mode'); this.tx([6]); this.state = 'ready'; });
         case 'ready':
-          if (this.rx[0] === 0x25) { this.rx.shift(); this.frame(0x35, this.f.areas ?? [1, 0, 0, 0, 0, 0, 0x0f, 0xff, 0xff]); return true; }
           if (this.rx[0] === 0x27) { this.rx.shift(); this.frame(0x37, [unit >> 8, unit & 255]); return true; }
           return again(this.cmd(0x3f, 7, 0xbf), r => {
             if (String(r.slice(2)) !== '6,64,2,1,1') return this.bad('clock data');

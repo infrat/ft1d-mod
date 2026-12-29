@@ -8,7 +8,7 @@ import { createHash } from 'node:crypto';
 import '../protocol.js'; import '../fingerprints.js'; import '../firmware.js'; import '../i18n.js'; import '../yaesu.js'; import '../patch.js'; import '../patches.js'; import '../screens.js'; import './radio.js';
 import { SITE, pages, sitemap } from '../make-site.mjs';
 import { updater, zip } from './package.js';
-const { Boot, inspect, md5, verdict, unpack, parsePatch, applyPatch, PATCHES, TEXTS, DEMO } = globalThis.FT1D, { Radio } = globalThis;
+const { Boot, inspect, md5, unpack, parsePatch, applyPatch, PATCHES, TEXTS, DEMO } = globalThis.FT1D, { Radio } = globalThis;
 
 const img = new Uint8Array(0x100000).fill(0xff);                 // a made-up image with blank blocks inside
 for (let i = 0; i < 0x18000; i++) img[i] = i * 7 + (i >> 8);
@@ -40,10 +40,11 @@ const T = {
   'start only at 9600': () => good({ start: 9600 }),
   'line noise at the start': () => good({ noise: 1 }),
   'retries after a bad checksum': () => good({ sum10: 1, sum11: 2, sum50: 3 }),
-  'the check erases nothing': async () => { const x = await run({}, { only: true }); must(!x.error && untouched(x.r) && !x.r.log.includes('erase') && verdict(x.b.info).ok, 'changed'); },
-  'another chip is refused': async () => { const x = await bad({ chip: '4C99R5F00000X' }, 'notChecked', false); must(untouched(x.r) && !verdict(x.b.info).checks.chip, 'changed'); },
-  'another memory size is refused': async () => { const x = await bad({ areas: [1, 0, 0, 0, 0, 0, 7, 0xff, 0xff] }, 'notChecked', false); must(untouched(x.r), 'changed'); },
-  'another block size is refused': async () => { const x = await bad({ unit: 256 }, 'notChecked', false); must(untouched(x.r), 'changed'); },
+  'the check erases nothing': async () => { const x = await run({}, { only: true }); must(!x.error && untouched(x.r) && !x.r.log.includes('erase') && x.b.info.chip === '4C01R5F61658R' && x.b.info.unit === 128, 'changed'); },
+  'another chip is accepted': async () => { const x = await good({ chip: '4C99R5F00000X' }); must(x.b.info.chip === '4C99R5F00000X', x.b.info.chip); },
+  'another block size is used': async () => { const x = await good({ unit: 256 }); must(x.b.info.unit === 256, x.b.info.unit); },
+  'an impossible block size stops before erasing': async () => { for (const unit of [0, 100, 2048]) { const x = await bad({ unit }, 'unknownUnit', false); must(untouched(x.r), 'changed'); } },
+  'no flashing without the check': async () => { const r = new Radio(), e = await new Boot(r).flash(img).catch(x => x); must(e.code === 'notChecked' && !r.sent.length, e.code); },
   'stopping during the connection': async () => {
     const r = new Radio({ mute: 1 }), b = new Boot(r); setTimeout(() => b.close(), 250);
     const e = await b.identify().catch(x => x); must(e.code === 'lost' && r.baud === 0 && r.opens.length === 1, e.code + r.opens);

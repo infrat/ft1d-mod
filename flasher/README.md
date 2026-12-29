@@ -2,7 +2,7 @@
 
 The page of the project: what the firmware changes, a demo to click through, supported radios, and the flasher. The flasher takes the original firmware out of the Yaesu update package, applies the chosen version of our changes and writes the result to a Yaesu FT1DR/DE (EXP version) over Web Serial. In Polish and English, no dependencies. `index.html` works as it is; the published pages are made from it by `make-site.mjs`.
 
-**Status: tested only on a simulated radio.** The bytes it sends are the same as from `ft1d_flash.py`, which has been used on a real radio, plus one read-only query (`25`, the memory range). Not yet checked with a real radio and cable: Web Serial itself, above all closing and reopening the port when the speed changes to 38400 bit/s. If that fails, "Stay at 19,200 bit/s" avoids it.
+**Status: tested only on a simulated radio.** The bytes it sends are the same as from `ft1d_flash.py`, which has been used on a real radio. Not yet checked with a real radio and cable: Web Serial itself, above all closing and reopening the port when the speed changes to 38400 bit/s. If that fails, "Stay at 19,200 bit/s" avoids it.
 
 ## Running
 Chrome or Edge on a computer. Web Serial needs HTTPS or localhost:
@@ -31,13 +31,12 @@ The versions come from the [releases](https://github.com/infrat/overtone/release
 ## What is checked
 | What | How |
 |---|---|
-| processor, memory range, block size | read from the radio, compared with `EXPECTED` in `protocol.js`; anything else blocks flashing |
+| processor | read from the radio and shown, any is accepted. The Yaesu program does not check it either |
+| block size | read from the radio and used for writing; only 64, 128, 256, 512 or 1024 bytes |
 | model, region, version | the user confirms them, because the boot program does not report them and the old firmware cannot be read. The Yaesu program does not check them either |
 | patch file | made for this original, addresses in range and in order, SHA-256 of the result |
 | firmware file | size, vector table and hashes of 4 KB blocks against the original 3.01 (EXP). USA images and foreign files are refused. At most 40 changed blocks |
 | result | the sum of the memory reported by the radio against the file |
-
-`EXPECTED` comes from a single radio. If another genuine FT1D reports something else, extend it.
 
 ## The demo
 `screens.js` holds screens of a released version and the keys that lead from one to another. They were recorded in the emulator, so the page has pictures only and no firmware. `demo.js` shows them. The chosen layout of the dual band screen is remembered by `demo.js`, other changed settings are not.

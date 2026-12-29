@@ -1,7 +1,7 @@
 // The page: keeps the state, draws it in the chosen language and starts the protocol. No firmware logic here.
 (function () {
   'use strict';
-  const { Boot, FlashError, verdict, inspect, unpack, applyPatch, PATCHES, EXPECTED, TEXTS } = globalThis.FT1D;
+  const { Boot, FlashError, inspect, unpack, applyPatch, PATCHES, TEXTS } = globalThis.FT1D;
   const $ = id => document.getElementById(id);
   const CELLS = 40;
 
@@ -27,7 +27,6 @@
   const logText = () => S.log.map(l => `${l.at}  ${t(l.key, l.params)}`).join('\n');
   function drawLog() { $('log').textContent = logText(); $('log').scrollTop = $('log').scrollHeight; $('logbox').hidden = !S.log.length; }
 
-  const range = a => a.map(([s, e]) => [s, e].map(x => x.toString(16).toUpperCase().padStart(6, '0')).join('–')).join(', ');
   const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
   function drawFile() {
@@ -62,24 +61,18 @@
   function drawChip() {
     const box = $('chipinfo'); box.replaceChildren();
     if (!S.info) return;
-    const { checks, ok } = verdict(S.info), dl = el('dl');
-    const row = (key, got, want) => {
-      const dd = el('dd', checks[key] ? 'ok' : 'no', got || '–');
-      if (!checks[key]) dd.append(el('small', '', t('c.expected', { want })));
-      dl.append(el('dt', '', t('c.' + key)), dd);
-    };
-    row('chip', S.info.chip, EXPECTED.chip);
-    row('memory', range(S.info.areas), range(EXPECTED.areas));
-    row('unit', S.info.unit + ' B', EXPECTED.unit + ' B');
-    const p = el('p', 'note ' + (ok ? 'good' : 'bad'), t(ok ? 'c.good' : 'c.bad'));
-    if (ok && S.phase === 'checked') p.append(' ', t('c.keep'));
+    const dl = el('dl');
+    const row = (key, got) => dl.append(el('dt', '', t('c.' + key)), el('dd', '', got || '–'));
+    row('chip', S.info.chip);
+    row('unit', S.info.unit + ' B');
+    const p = el('p', 'note good', t('c.good'));
+    if (S.phase === 'checked') p.append(' ', t('c.keep'));
     box.append(dl, p);
-    if (ok && S.stale) box.append(el('p', 'quiet', t('c.stale')));
+    if (S.stale) box.append(el('p', 'quiet', t('c.stale')));
   }
 
   function drawDisplay() {
-    const refused = S.info && !verdict(S.info).ok;
-    $('state').textContent = t('d.' + (S.phase === 'checked' || S.phase === 'idle' && refused ? refused ? 'refused' : 'ready' : S.phase));
+    $('state').textContent = t('d.' + (S.phase === 'checked' ? 'ready' : S.phase));
     const p = S.phase === 'done' ? { i: 1, n: 1 } : S.progress, share = p ? p.i / p.n : 0, percent = Math.floor(share * 100);
     $('percent').textContent = p ? percent + '%' : '';
     [...$('cells').children].forEach((c, i) => c.classList.toggle('on', i < Math.round(share * CELLS)));
@@ -100,7 +93,7 @@
 
   function drawButtons() {
     const ok = 'serial' in navigator, confirmed = [...$('confirm').querySelectorAll('input')].every(i => i.checked);
-    const ready = S.phase === 'checked' && verdict(S.info).ok;
+    const ready = S.phase === 'checked';
     $('nosupport').hidden = ok;
     $('check').disabled = !ok || busy();
     $('check').textContent = t(S.phase === 'checking' ? 's3.busy' : S.info ? 's3.again' : 's3.go');
@@ -175,8 +168,7 @@
     update();
     try {
       S.info = await boot.identify(); S.phase = 'checked';
-      if (!verdict(S.info).ok) { await boot.close(); S.phase = 'idle'; }
-      else boot.link.onlost = () => { if (S.phase === 'checked') { fail(new FlashError('lost')); boot.close(); update(); } };
+      boot.link.onlost = () => { if (S.phase === 'checked') { fail(new FlashError('lost')); boot.close(); update(); } };
     } catch (e) {
       await boot.close();
       if (S.stopped) { S.phase = 'idle'; log('log.cancelled'); } else fail(e);
