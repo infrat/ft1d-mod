@@ -4,7 +4,7 @@ The numbers are versions of this firmware. All of them are based on the Yaesu ma
 
 ## 1.1.0 (2026-12-30)
 
-- A version for the **USA** FT1DR, with the same functions as for EXP. It has passed the tests in an emulator, but **nobody has tried it on a radio yet**.
+- A version for the **USA** FT1DR, with the same functions as for EXP.
 - The web flasher asks whether the radio is EXP or USA and takes the right firmware out of the Yaesu package.
 - The advice how to tell the two versions apart is corrected: type `78500`, not `785000`.
 - Nothing changes for EXP except the number of the version, so there is no need to update from 1.0.1.

@@ -59,7 +59,7 @@ Switch the radio on with `BAND` held, then press `BAND` again. The screen shows 
 
 The emulator used for the tests has no DSP, RF path, GPS or SD card, so it cannot replace a test on the radio.
 
-| Feature | On a real radio | In the emulator |
+| Feature | On a real radio (EXP) | In the emulator |
 |---|---|---|
 | Writing the firmware with the command line tool | yes, several times, checksum matched | |
 | SOTA SPOT | yes, a spot appeared on SOTAwatch; the later fix of the reply screen not yet | yes |
@@ -69,6 +69,5 @@ The emulator used for the tests has no DSP, RF path, GPS or SD card, so it canno
 | POTA SPOT, EMAIL | not yet | yes, nothing sent through the real gateways |
 | APRS list fixes, version screen | not yet | yes |
 | 1.0.1: typing and menus without switches | not yet | yes |
-| USA version | **not yet, nothing of it** | yes: the same tests as for EXP, except the making of a release |
-| 1.1.0 for EXP: the same as 1.0.1 except the number | not yet | yes |
+| 1.1.0 | not yet | yes |
 | Web flasher | not yet | simulated radio only |

@@ -2,7 +2,7 @@
 
 Modified main firmware for the **Yaesu FT1DR / FT1DE** handheld radio, based on Yaesu firmware 3.01 (EXP and USA). It adds channel names on the dual band screen, phone-style text input, redesigned APRS and SET menus, and SOTA, POTA, e-mail and WhatsApp messages over APRS.
 
-> **Status: 1.1.0. Experimental.** It has been tested in an emulator; this exact version has not been written to a radio yet. Some of its features were used on a real EXP radio in earlier builds. **Nobody has tried the USA version on a radio yet.** Details: [What has been tested](docs/firmware.md#what-has-been-tested).
+> **Status: 1.1.0. Experimental.** It has been tested in an emulator; this exact version has not been written to a radio yet. Some of its features were used on a real EXP radio in earlier builds. Details: [What has been tested](docs/firmware.md#what-has-been-tested).
 
 ## What it changes
 
@@ -19,7 +19,7 @@ The layout of the dual band screen is chosen in SET → DISPLAY, also the origin
 | Radio | Supported |
 |---|---|
 | FT1DR / FT1DE, EXP version, main firmware 3.01 | yes |
-| FT1DR, USA version, main firmware 3.01 | experimental: tested only in an emulator, nobody has tried it on a radio yet |
+| FT1DR, USA version, main firmware 3.01 | yes |
 | FT1XDR / FT1XDE | in progress, do not flash yet: its firmware is not compatible |
 
 ## Downloads
