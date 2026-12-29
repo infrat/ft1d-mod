@@ -4,15 +4,9 @@ The base is the Yaesu main firmware 3.01 (EXP) for the FT1DR/DE. The changes are
 
 ## Switches
 
-All three are in **SET → DISPLAY** and are on by default.
+**SET → DISPLAY → 12 DUAL DISPLAY** chooses the layout of the dual band screen; `FREQ` is the original one. Everything else is always on.
 
-| Item | What it controls |
-|---|---|
-| 12 DUAL DISPLAY | layout of the dual band screen; `FREQ` is the original one |
-| 13 NEW TEXT INPUT | typing text |
-| 14 NEW MENUS | APRS menu, Services and SET menus |
-
-The APRS list fixes and the version screen have no switch.
+Version 1.0.0 also had 13 NEW TEXT INPUT and 14 NEW MENUS, which brought the original typing and menus back. Since 1.0.1 they are gone, and a saved OFF is ignored.
 
 ## Channel names on the dual band screen
 

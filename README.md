@@ -12,7 +12,7 @@ Modified main firmware for the **Yaesu FT1DR / FT1DE** handheld radio, based on 
 - **Services over APRS**: SOTA and POTA self-spots, e-mail, WhatsApp.
 - **APRS list fixes**: messages and stations stay in the order of receiving, even when the clock is wrong.
 
-The first three can be switched off in the SET menu, which brings the original screens back. Full description: [docs/firmware.md](docs/firmware.md).
+The layout of the dual band screen is chosen in SET → DISPLAY, also the original one. Everything else is always on. Full description: [docs/firmware.md](docs/firmware.md).
 
 ## Supported radios
 
