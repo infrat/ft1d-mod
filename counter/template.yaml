@@ -1,0 +1,125 @@
+# The counter of the website: one Lambda function with its own address and one DynamoDB table. How to use it: README.md.
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Overtone Firmware - counts successful flashes and saved .bin files
+
+Parameters:
+  Origin:
+    Type: String
+    Default: https://infrat.github.io
+    Description: The only website whose requests are counted
+  Email:
+    Type: String
+    Default: ''
+    Description: Where to send the budget alert. Empty - no alert
+  BudgetUSD:
+    Type: Number
+    Default: 1
+    Description: Monthly cost of Lambda and DynamoDB on the whole account that triggers the alert
+  Concurrency:
+    Type: Number
+    Default: 1
+    MinValue: 0
+    Description: Simultaneous runs, also limits the address to 10 times as many requests a second. 0 - no limit, for accounts that cannot reserve any
+
+Conditions:
+  HasEmail: !Not [!Equals [!Ref Email, '']]
+  HasLimit: !Not [!Equals [!Ref Concurrency, 0]]
+
+Resources:
+  Table:                                          # one item for each day, event and version, e.g. 2026-12-29, "flash 1.0.1", hits 3
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Ref AWS::StackName
+      BillingMode: PAY_PER_REQUEST
+      OnDemandThroughput: { MaxWriteRequestUnits: 1 }   # a second, so that nobody can run up a bill
+      AttributeDefinitions:
+        - { AttributeName: day, AttributeType: S }
+        - { AttributeName: what, AttributeType: S }
+      KeySchema:
+        - { AttributeName: day, KeyType: HASH }
+        - { AttributeName: what, KeyType: RANGE }
+
+  Log:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${AWS::StackName}
+      RetentionInDays: 14
+
+  Role:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement: [{ Effect: Allow, Principal: { Service: lambda.amazonaws.com }, Action: sts:AssumeRole }]
+      Policies:
+        - PolicyName: count
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - { Effect: Allow, Action: dynamodb:UpdateItem, Resource: !GetAtt Table.Arn }
+              - { Effect: Allow, Action: [logs:CreateLogStream, logs:PutLogEvents], Resource: !GetAtt Log.Arn }
+
+  Function:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Ref AWS::StackName
+      Runtime: nodejs24.x
+      Architectures: [arm64]
+      MemorySize: 128
+      Timeout: 5
+      ReservedConcurrentExecutions: !If [HasLimit, !Ref Concurrency, !Ref AWS::NoValue]
+      Role: !GetAtt Role.Arn
+      LoggingConfig: { LogGroup: !Ref Log, LogFormat: JSON, SystemLogLevel: WARN, ApplicationLogLevel: ERROR }   # errors only
+      Environment: { Variables: { TABLE: !Ref Table, ORIGIN: !Ref Origin } }
+      Handler: index.handler
+      Code:
+        ZipFile: |
+          // Adds 1 for a message such as "flash 1.0.1". The address of the visitor is neither stored nor logged.
+          const { DynamoDBClient, UpdateItemCommand } = require('@aws-sdk/client-dynamodb');
+          const db = new DynamoDBClient({});
+          const MESSAGE = /^(flash|save) (original|other|\d{1,3}\.\d{1,3}\.\d{1,3})$/;
+
+          exports.handler = async ({ requestContext, headers, body, isBase64Encoded }) => {
+            if (requestContext.http.method !== 'POST') return { statusCode: 405 };
+            if (headers.origin !== process.env.ORIGIN) return { statusCode: 403 };
+            const what = isBase64Encoded ? Buffer.from(body ?? '', 'base64').toString() : body ?? '';
+            if (!MESSAGE.test(what)) return { statusCode: 400 };
+            await db.send(new UpdateItemCommand({
+              TableName: process.env.TABLE,
+              Key: { day: { S: new Date().toISOString().slice(0, 10) }, what: { S: what } },
+              UpdateExpression: 'ADD hits :one',
+              ExpressionAttributeValues: { ':one': { N: '1' } },
+            }));
+            return { statusCode: 204 };
+          };
+
+  Url:
+    Type: AWS::Lambda::Url
+    Properties: { TargetFunctionArn: !Ref Function, AuthType: NONE }
+
+  # A public address needs both permissions.
+  AllowUrl:
+    Type: AWS::Lambda::Permission
+    Properties: { FunctionName: !Ref Function, Principal: '*', Action: lambda:InvokeFunctionUrl, FunctionUrlAuthType: NONE }
+  AllowInvoke:
+    Type: AWS::Lambda::Permission
+    Properties: { FunctionName: !Ref Function, Principal: '*', Action: lambda:InvokeFunction, InvokedViaFunctionUrl: true }
+
+  Budget:
+    Type: AWS::Budgets::Budget
+    Condition: HasEmail
+    Properties:
+      Budget:
+        BudgetName: !Ref AWS::StackName
+        BudgetType: COST
+        TimeUnit: MONTHLY
+        BudgetLimit: { Amount: !Ref BudgetUSD, Unit: USD }
+        CostFilters: { Service: [AWS Lambda, Amazon DynamoDB] }
+      NotificationsWithSubscribers:
+        - Notification: { NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 100 }
+          Subscribers: [{ SubscriptionType: EMAIL, Address: !Ref Email }]
+
+Outputs:
+  Address:
+    Description: Goes to COUNTER in flasher/make-site.mjs
+    Value: !GetAtt Url.FunctionUrl

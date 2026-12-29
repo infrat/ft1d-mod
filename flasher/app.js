@@ -29,6 +29,12 @@
 
   const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
+  // Adds 1 to the counter of ../counter. Only the published pages have its address, and a failure changes nothing for the user.
+  const counter = document.querySelector('meta[name=counter]')?.content;
+  function count(event, file) {
+    if (counter) fetch(counter, { method: 'POST', mode: 'no-cors', credentials: 'omit', keepalive: true, body: `${event} ${file.version ?? 'other'}` }).catch(() => {});
+  }
+
   function drawFile() {
     const f = S.file, box = $('fileinfo'); box.replaceChildren(); $('source').replaceChildren();
     $('pick').textContent = t(f || S.base ? 's2.other' : 's2.pick');
@@ -139,7 +145,7 @@
     S.file = null; S.reading = !!base; update();
     if (base) try {
       const bytes = p ? await applyPatch(base.bytes, p) : base.bytes;
-      file = { name: `ft1d_3.01_${p ? 'overtone_' + p.version.replace(/[^\w.-]+/g, '_') : 'original'}.bin`, bytes, ...await inspect(bytes) };
+      file = { name: `ft1d_3.01_${p ? 'overtone_' + p.version.replace(/[^\w.-]+/g, '_') : 'original'}.bin`, version: p?.version ?? 'original', bytes, ...await inspect(bytes) };
     } catch (e) { problem = e.kind ?? 'unreadable'; }
     if (S.job !== job) return;
     Object.assign(S, { file, problem, reading: false }); update();
@@ -148,6 +154,8 @@
   function save() {
     const a = el('a'), url = URL.createObjectURL(new Blob([S.file.bytes], { type: 'application/octet-stream' }));
     a.href = url; a.download = S.file.name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 10000);
+    if (!S.file.saved) count('save', S.file);                         // the same file saved again is not counted
+    S.file.saved = true;
   }
 
   function fail(e) {
@@ -177,21 +185,23 @@
   }
 
   async function flash() {
-    const boot = S.boot, started = {}; let lock;
+    const boot = S.boot, file = S.file, started = {}; let lock;
     Object.assign(S, { phase: 'starting', at: 'flash', error: null, progress: null }); update();
     boot.log = (k, q) => { log('log.' + k, q); if (k === 'erasing' || k === 'writing') { S.phase = k; if (k === 'writing') started.at = performance.now(); update(); } };
     try { lock = await navigator.wakeLock?.request('screen'); } catch { /* not essential */ }
     try {
-      await boot.flash(S.file.bytes, { slow: $('slow').checked, onProgress(i, n) {
+      await boot.flash(file.bytes, { slow: $('slow').checked, onProgress(i, n) {
         if (i % 16 && i !== n) return;
         S.progress = { i, n, left: i < 64 ? null : (performance.now() - started.at) / 1000 / i * (n - i) }; drawDisplay();
       } });
       S.phase = 'done'; S.broken = false;
     } catch (e) { S.broken ||= boot.erasing; fail(e); }
+    if (S.phase === 'done') count('flash', file);
     await boot.close(); lock?.release().catch(() => {});
     update();
   }
 
+  $('counted').hidden = !counter;
   $('cells').append(...Array.from({ length: CELLS }, () => el('i')));
   // Changes the language in place: loading the other page would lose the chosen file and the connection with the radio.
   const published = document.querySelector('link[rel=canonical]');    // only the pages from make-site.mjs have the address /pl/

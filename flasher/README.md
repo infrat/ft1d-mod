@@ -9,7 +9,7 @@ Chrome or Edge on a computer. Web Serial needs HTTPS or localhost:
 
     python3 -m http.server 8765 --bind 127.0.0.1
 
-Then open http://localhost:8765. To publish, make the site and copy it to any static HTTPS host (next section). The page makes no network requests, and its Content-Security-Policy forbids them.
+Then open http://localhost:8765. To publish, make the site and copy it to any static HTTPS host (next section). The page makes no network requests, and its Content-Security-Policy forbids them. The only exception is the counter on the published pages (below).
 
 ## The published pages
     node make-site.mjs ../site
@@ -17,6 +17,9 @@ Then open http://localhost:8765. To publish, make the site and copy it to any st
 makes `/` in English and `/pl/` in Polish with the texts from `i18n.js` already in the HTML, so that search engines and link previews see them without running the scripts, and `sitemap.xml`. The workflow does the same after a push to `main`. The address of the site is `SITE` in `make-site.mjs`.
 
 `/pl/` is always in Polish. `/` changes to the language chosen earlier or, without one, to that of the browser. The language links change the texts and the address without loading the page again, so the chosen file and the connection with the radio stay.
+
+## The counter
+When `COUNTER` in `make-site.mjs` holds the address of the [counter](../counter/README.md), the published pages send one message after a successful flash and one after saving a `.bin` file: `flash` or `save` and the version (`1.0.1`, `original`, or `other` for a ready `.bin` chosen by the user). The Content-Security-Policy then allows this one address, and step 2 tells the user about it. When the message cannot be sent, nothing happens. With an empty `COUNTER` and in a local copy nothing is sent.
 
 ## From the Yaesu package to the image
 1. The user chooses `FT1D_Firmware_Update_0908.zip` from [yaesu.com](https://yaesu.com/product-detail.aspx?Model=FT1DR/XDR&CatName=Legacy), as downloaded. The updater `.exe` or the unpacked original `.bin` works too.

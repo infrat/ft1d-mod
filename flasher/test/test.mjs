@@ -6,7 +6,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { createHash } from 'node:crypto';
 import '../protocol.js'; import '../fingerprints.js'; import '../firmware.js'; import '../i18n.js'; import '../yaesu.js'; import '../patch.js'; import '../patches.js'; import '../screens.js'; import './radio.js';
-import { SITE, pages, sitemap } from '../make-site.mjs';
+import { COUNTER, SITE, pages, sitemap } from '../make-site.mjs';
 import { updater, zip } from './package.js';
 const { Boot, inspect, md5, unpack, parsePatch, applyPatch, PATCHES, TEXTS, DEMO } = globalThis.FT1D, { Radio } = globalThis;
 
@@ -124,6 +124,13 @@ const T = {
       for (const f of files) must(f.startsWith(SITE) && at(f.slice(SITE.length, -2)), f);
       must(sitemap().includes(`<loc>${url}</loc>`), url);
     }
+  },
+  'only a published page with a counter may use the network, and only the address of the counter': () => {
+    must(COUNTER === '' || /^https:\/\/[a-z0-9]+\.lambda-url\.[a-z0-9-]+\.on\.aws\/$/.test(COUNTER), COUNTER);
+    const policy = html => html.match(/Content-Security-Policy" content="([^"]+)"/)[1], url = 'https://abc.lambda-url.eu-central-1.on.aws/';
+    for (const html of [at('index.html'), ...pages('7', '').map(p => p.html)]) must(!policy(html).includes('connect-src') && !html.includes('name="counter"'), 'no counter');
+    for (const { html } of pages('7', url)) must(policy(html) === policy(at('index.html')).replace(';', `; connect-src ${url};`) && html.includes(`<meta name="counter" content="${url}">`), policy(html));
+    for (const p of PATCHES) must(/^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(p.version), 'the counter refuses the version ' + p.version);
   },
   'the demo: every key leads to a recorded screen, and every screen on the page exists': async () => {
     const { nodes, scenes, pairs, homes, home, count, w, h } = DEMO, node = n => n in nodes;

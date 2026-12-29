@@ -6,18 +6,22 @@ import { pathToFileURL } from 'node:url';
 import './i18n.js';
 
 export const SITE = 'https://infrat.github.io/overtone/';
+// The address of the counter, from ../counter/template.yaml. Empty: the published page counts nothing and makes no network requests.
+export const COUNTER = 'https://zkip56bdjr7otkspdtc4attahe0vlics.lambda-url.eu-central-1.on.aws/';
 const { TEXTS } = globalThis.FT1D, here = new URL('./', import.meta.url);
 const PAGES = [{ lang: 'en', path: '', locale: 'en_US' }, { lang: 'pl', path: 'pl/', locale: 'pl_PL' }];
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-export function page(html, { lang, path, locale }, version = '') {
+export function page(html, { lang, path, locale }, version = '', counter = COUNTER) {
   const t = key => { if (!(key in TEXTS[lang])) throw new Error(`no text ${key} in ${lang}`); return esc(TEXTS[lang][key]); };
   const up = '../'.repeat(path.split('/').length - 1), v = version && '?' + version;
   const links = [`<link rel="canonical" href="${SITE}${path}">`, ...PAGES.map(p => `<link rel="alternate" hreflang="${p.lang}" href="${SITE}${p.path}">`),
-    `<link rel="alternate" hreflang="x-default" href="${SITE}">`, `<meta property="og:url" content="${SITE}${path}">`, `<meta property="og:locale" content="${locale}">`];
+    `<link rel="alternate" hreflang="x-default" href="${SITE}">`, `<meta property="og:url" content="${SITE}${path}">`, `<meta property="og:locale" content="${locale}">`,
+    ...counter ? [`<meta name="counter" content="${esc(counter)}">`] : []];
   return html
     .replace('<html lang="en">', `<html lang="${lang}">`)
     .replace('</head>', links.join('\n') + '\n</head>')
+    .replace("default-src 'none';", all => counter ? `${all} connect-src ${esc(counter)};` : all)
     .replace(/(<(\w+)[^>]*\sdata-t="([^"]+)"[^>]*>)(?=<\/\2>)/g, (_, tag, name, key) => tag + t(key))
     .replace(/\sdata-t-label="([^"]+)"/g, (all, key) => `${all} aria-label="${t(key)}"`)
     .replace(/\sdata-t-content="([^"]+)"/g, (_, key) => ` content="${t(key)}"`)
@@ -31,7 +35,7 @@ ${PAGES.map(p => `<url><loc>${SITE}${p.path}</loc>${PAGES.map(q => `<xhtml:link 
 </urlset>
 `;
 
-export const pages = version => PAGES.map(p => ({ ...p, html: page(readFileSync(new URL('index.html', here), 'utf8'), p, version) }));
+export const pages = (version, counter) => PAGES.map(p => ({ ...p, html: page(readFileSync(new URL('index.html', here), 'utf8'), p, version, counter) }));
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [dir, version] = process.argv.slice(2);

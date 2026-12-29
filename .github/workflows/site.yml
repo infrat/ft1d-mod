@@ -39,6 +39,7 @@ jobs:
           mv patches.js flasher/patches.js
           grep -o '"version":"[^"]*"' flasher/patches.js || echo 'no releases yet'
       - run: node flasher/test/test.mjs
+      - run: node counter/test.mjs
       - name: Files of the page
         # browsers keep the files for 10 minutes: the number gives them new addresses, so that a page never mixes old and new scripts
         run: node flasher/make-site.mjs site "$GITHUB_RUN_ID"
