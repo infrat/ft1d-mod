@@ -1,6 +1,6 @@
 // Tests of the protocol, the image check and the texts on a simulated radio. No real port is used.
-// usage: node test/test.mjs [EXP.bin [USA.bin [PATCHED.bin ...]]] [PACKAGE.zip [PATCH.json]]
-// Without the files the checks that need Yaesu images are skipped. PATCH.json is the patch file of the last PATCHED.bin.
+// usage: node test/test.mjs [EXP.bin [USA.bin [PATCHED.bin ...]]] [PACKAGE.zip [PATCH.json ...]]
+// Without the files the checks that need Yaesu images are skipped. PATCHED.bin and PATCH.json may be for EXP or USA; every PATCH.json has to give one of PATCHED.bin.
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -8,7 +8,7 @@ import { createHash } from 'node:crypto';
 import '../protocol.js'; import '../fingerprints.js'; import '../firmware.js'; import '../i18n.js'; import '../yaesu.js'; import '../patch.js'; import '../patches.js'; import '../screens.js'; import './radio.js';
 import { COUNTER, SITE, pages, sitemap } from '../make-site.mjs';
 import { updater, zip } from './package.js';
-const { Boot, inspect, md5, unpack, parsePatch, applyPatch, PATCHES, TEXTS, DEMO } = globalThis.FT1D, { Radio } = globalThis;
+const { Boot, inspect, md5, unpack, parsePatch, applyPatch, regionOf, offersUsa, PATCHES, PRINTS, TEXTS, DEMO } = globalThis.FT1D, { Radio } = globalThis;
 
 const img = new Uint8Array(0x100000).fill(0xff);                 // a made-up image with blank blocks inside
 for (let i = 0; i < 0x18000; i++) img[i] = i * 7 + (i >> 8);
@@ -85,24 +85,30 @@ const T = {
     for (const c of [[['0fffff', 'AQID']], [['000100', 'AQID'], ['000101', 'AQID']], [['000100', '*']]]) must(await P(c) === 'badPatch', JSON.stringify(c));
     for (const s of ['{', '{}', 'null', JSON.stringify({ ...good, format: 'x' }), JSON.stringify({ ...good, changes: [[1, 2]] }), JSON.stringify({ ...good, name: 5 })]) must(await kind(async () => parsePatch(s)) === 'badPatch', s);
   },
-  'the versions on the page are valid patches of the original': () => {
-    for (const p of PATCHES) { parsePatch(JSON.stringify(p)); must(p.base.sha256 === globalThis.FT1D.PRINTS.exp.sha256 && !/dev/.test(p.version), p.name); }
+  'the versions on the page are valid patches of the originals, at most one for each region': () => {
+    must(new Set(PATCHES.map(regionOf)).size === PATCHES.length, 'regions');
+    for (const p of PATCHES) { parsePatch(JSON.stringify(p)); must(regionOf(p) && !/dev/.test(p.version), p.name); }
   },
   'the page offers only the newest version': () => {
-    const dir = mkdtempSync(tmpdir() + '/patches-'), make = (...files) => execFileSync(process.execPath, [new URL('../make-patches.mjs', import.meta.url).pathname, ...files], { encoding: 'utf8' });
+    const dir = mkdtempSync(tmpdir() + '/patches-'), make = (...files) => execFileSync(process.execPath, [new URL('../make-patches.mjs', import.meta.url).pathname, ...files], { encoding: 'utf8', stdio: 'pipe' });
     try {
       const files = ['1.0.9', '1.0.10', '1.0.2'].map(v => { const f = `${dir}/${v}.json`; writeFileSync(f, JSON.stringify({ ...patchOf(img, other, [['000005', 'AA==']]), version: v })); return f; });
       must(String(make(...files).match(/"version":"[^"]+"/g)) === '"version":"1.0.10"', make(...files)); must(make().includes('PATCHES: []'), make());
+      const add = (name, version, from) => { const f = `${dir}/${name}.json`; writeFileSync(f, JSON.stringify({ ...patchOf(from, img, [['000005', 'AA==']]), version })); return f; };
+      const both = make(...files, add('usa10', '1.0.10', img.slice(1)), add('usa9', '1.0.9', img.slice(1)));
+      must(String(both.match(/"version":"[^"]+"/g)) === '"version":"1.0.10","version":"1.0.10"', 'both regions of the newest version');
+      let twice = ''; try { make(...files, add('again', '1.0.10', img)); } catch (e) { twice = String(e.stderr); } must(twice.includes('two files for the same original'), twice);
     } finally { rmSync(dir, { recursive: true }); }
   },
   'both languages have the same texts': () => {
     const [p, e] = [TEXTS.pl, TEXTS.en].map(t => Object.keys(t).sort()); must(String(p) === String(e), p.filter(k => !e.includes(k)) + ' / ' + e.filter(k => !p.includes(k)));
     for (const k of p) { const v = t => String((t[k].match(/\{\w+\}/g) ?? []).sort()); must(v(TEXTS.pl) === v(TEXTS.en), k); }
+    must(p.filter(k => k.endsWith('.both')).every(k => p.includes(k.slice(0, -5))), 'a text only for both regions');
   },
   'every text used on the page exists': () => {
     const used = [...at('index.html').matchAll(/data-t(?:-label|-content)?="([^"]+)"/g), ...(at('app.js') + at('demo.js')).matchAll(/\bt\('([^'$]+)'/g)].map(m => m[1]).filter(k => !k.endsWith('.'));
     const steps = [...at('protocol.js').matchAll(/ask\('(\w+)'/g)].map(m => 'step.' + m[1]), errors = [...at('protocol.js').matchAll(/FlashError\('(\w+)'/g)].map(m => 'err.' + m[1]);
-    const kinds = ['firmware.js', 'patch.js', 'app.js'].flatMap(f => [...at(f).matchAll(/(?:kind: |PatchError\(|problem = )'(\w+)'/g)]).map(m => 'file.' + m[1]);
+    const kinds = ['firmware.js', 'patch.js', 'app.js'].flatMap(f => [...at(f).matchAll(/(?:kind: |PatchError\(|problem = )'(\w+)'/g)]).map(m => 'file.' + m[1]).concat('file.exp', 'file.usa');
     const logs = [...at('protocol.js').matchAll(/this\.log\('(\w+)'/g)].map(m => 'log.' + m[1]), miss = [...used, ...steps, ...errors, ...kinds, ...logs].filter(k => !(k in TEXTS.en));
     must(used.length > 40 && kinds.length > 6 && !miss.length, miss);
   },
@@ -123,6 +129,17 @@ const T = {
       const files = [...html.matchAll(/(?:src|href)="([^"]+\.(?:js|css)\?7)"/g)].map(m => new URL(m[1], url).href); must(files.length === 11, files);
       for (const f of files) must(f.startsWith(SITE) && at(f.slice(SITE.length, -2)), f);
       must(sitemap().includes(`<loc>${url}</loc>`), url);
+    }
+  },
+  'USA is offered only with a patch file for it, and then the pages say so': () => {
+    const was = globalThis.FT1D.PATCHES, p = r => ({ base: { sha256: PRINTS[r].sha256 } });
+    try {
+      for (const [list, want] of [[[], false], [[p('exp')], false], [[p('exp'), p('usa')], true]]) { globalThis.FT1D.PATCHES = list; must(offersUsa() === want, JSON.stringify(list)); }
+      must(regionOf(p('exp')) === 'exp' && regionOf({ base: { sha256: sha(img) } }) === undefined, 'regionOf');
+    } finally { globalThis.FT1D.PATCHES = was; }
+    for (const usa of [false, true]) for (const { lang, html } of pages('7', '', usa)) {
+      must(html.includes(`>${TEXTS[lang]['st.usa.state' + (usa ? '.both' : '')]}</dd>`), lang + ' ' + usa);
+      must(html.includes(TEXTS[lang]['need.radio' + (usa ? '.both' : '')] + '</li>') && /<fieldset id="regions" hidden>/.test(html), lang + ' ' + usa);
     }
   },
   'only a published page with a counter may use the network, and only the address of the counter': () => {
@@ -146,12 +163,25 @@ const T = {
   },
 };
 const [exp, usa, ...patched] = process.argv.slice(2).filter(f => f.endsWith('.bin')).map(f => new Uint8Array(readFileSync(f)));
-const [pack, json] = ['.zip', '.json'].map(x => process.argv.slice(2).find(f => f.endsWith(x)));
+const pack = process.argv.slice(2).find(f => f.endsWith('.zip')), jsons = process.argv.slice(2).filter(f => f.endsWith('.json'));
 if (exp) T['original EXP: recognized and flashed'] = async () => { must((await inspect(exp)).kind === 'original', 'kind'); await good({}, { image: exp }); };
-if (usa) T['USA image is refused'] = async () => { const i = await inspect(usa); must(i.kind === 'usa' && !i.ok, i.kind); };
-patched.forEach((p, n) => { T['modified image ' + (n + 1)] = async () => { const i = await inspect(p); must(i.ok && i.kind === 'modified', JSON.stringify(i)); }; });
+if (usa) {
+  T['each original is accepted only for its own region'] = async () => {
+    for (const [image, region, ok, kind] of [[exp, 'exp', true, 'original'], [exp, 'usa', false, 'exp'], [usa, 'usa', true, 'original'], [usa, 'exp', false, 'usa']]) { const i = await inspect(image, region); must(i.ok === ok && i.kind === kind, `${region}: ${i.kind}`); }
+    must((await inspect(usa)).kind === 'usa', 'EXP is the default');
+  };
+  T['original USA: flashed'] = () => good({}, { image: usa });
+}
+patched.forEach((p, n) => { T['modified image ' + (n + 1)] = async () => { const all = await Promise.all(['exp', 'usa'].map(r => inspect(p, r))); must(all.filter(i => i.ok && i.kind === 'modified').length === 1 && all.some(i => !i.ok && ['exp', 'usa'].includes(i.kind)), JSON.stringify(all)); }; });
 if (exp && pack) T['the real package gives the original'] = async () => { const r = await unpack(pack, new Uint8Array(readFileSync(pack)), async b => (await inspect(b)).kind === 'original'); must(r && same(r.image, exp), r?.program); };
-if (exp && json) T['the patch file gives the modified image'] = async () => must(same(await applyPatch(exp, parsePatch(readFileSync(json, 'utf8'))), patched.at(-1)), 'image');
+if (usa && pack) T['the real package gives the USA original too'] = async () => { const r = await unpack(pack, new Uint8Array(readFileSync(pack)), async b => (await inspect(b, 'usa')).kind === 'original'); must(r && same(r.image, usa), r?.program); };
+for (const json of jsons) {
+  const p = parsePatch(readFileSync(json, 'utf8')), region = regionOf(p), [own, other] = region === 'usa' ? [usa, exp] : [exp, usa];
+  T[`the patch file for ${region} gives the modified image: ${p.build}`] = async () => {
+    const out = await applyPatch(own, p); must(patched.some(x => same(x, out)), 'image');
+    if (other) must(await kind(() => applyPatch(other, p)) === 'otherBase', 'accepted for the other region');
+  };
+}
 
 let errors = 0;
 for (const [name, f] of Object.entries(T)) {

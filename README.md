@@ -1,8 +1,8 @@
 # Overtone Firmware
 
-Modified main firmware for the **Yaesu FT1DR / FT1DE** handheld radio, based on Yaesu firmware 3.01 (EXP). It adds channel names on the dual band screen, phone-style text input, redesigned APRS and SET menus, and SOTA, POTA, e-mail and WhatsApp messages over APRS.
+Modified main firmware for the **Yaesu FT1DR / FT1DE** handheld radio, based on Yaesu firmware 3.01 (EXP and USA). It adds channel names on the dual band screen, phone-style text input, redesigned APRS and SET menus, and SOTA, POTA, e-mail and WhatsApp messages over APRS.
 
-> **Status: 1.0.1. Experimental.** It has been tested in an emulator; this exact version has not been written to a radio yet. Some of its features were used on a real radio in earlier builds. Details: [What has been tested](docs/firmware.md#what-has-been-tested).
+> **Status: 1.1.0. Experimental.** It has been tested in an emulator; this exact version has not been written to a radio yet. Some of its features were used on a real EXP radio in earlier builds. **Nobody has tried the USA version on a radio yet.** Details: [What has been tested](docs/firmware.md#what-has-been-tested).
 
 ## What it changes
 
@@ -19,7 +19,7 @@ The layout of the dual band screen is chosen in SET → DISPLAY, also the origin
 | Radio | Supported |
 |---|---|
 | FT1DR / FT1DE, EXP version, main firmware 3.01 | yes |
-| FT1DR, USA version | in progress, do not flash yet |
+| FT1DR, USA version, main firmware 3.01 | experimental: tested only in an emulator, nobody has tried it on a radio yet |
 | FT1XDR / FT1XDE | in progress, do not flash yet: its firmware is not compatible |
 
 ## Downloads
@@ -30,7 +30,7 @@ You download the original update package from [yaesu.com](https://yaesu.com/prod
 
 ## Flashing
 
-**[infrat.github.io/overtone](https://infrat.github.io/overtone/)** is the page of the project, with a demo of the firmware. It also builds the modified firmware from the Yaesu package and writes it to the radio from Chrome or Edge on a computer, over an SCU-18 or SCU-19 cable. It can also write the original back. Writing has been tested only on a simulated radio so far. How it works: [flasher/README.md](flasher/README.md).
+**[infrat.github.io/overtone](https://infrat.github.io/overtone/)** is the page of the project, with a demo of the firmware. It also builds the modified firmware from the Yaesu package and writes it to the radio from Chrome or Edge on a computer, over an SCU-18 or SCU-19 cable. It can also write the original back. EXP and USA radios have different firmware, so the page asks which one you have; with the wrong one the radio may show only `FIRM ERROR`. Writing has been tested only on a simulated radio so far. How it works: [flasher/README.md](flasher/README.md).
 
 **Flashing erases the channels and settings.** Back up the memory to a microSD card first.
 

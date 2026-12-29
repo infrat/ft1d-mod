@@ -117,7 +117,7 @@
       <h2 data-t="st.radio"></h2>
       <dl class="fits">
         <dt data-t="st.exp"></dt><dd class="ok" data-t="st.yes"></dd>
-        <dt data-t="st.usa"></dt><dd class="wip" data-t="st.wip"></dd>
+        <dt data-t="st.usa"></dt><dd class="wip" data-t="st.usa.state"></dd>
         <dt data-t="st.xd"></dt><dd class="wip" data-t="st.wip"></dd>
       </dl>
       <p data-t="st.how"></p>
@@ -225,6 +225,13 @@
     <h2><b>2</b><span data-t="s2"></span></h2>
     <p data-t="s2.lead"></p>
     <p><a href="https://yaesu.com/product-detail.aspx?Model=FT1DR/XDR&amp;CatName=Legacy" target="_blank" rel="noopener noreferrer" data-t="s2.yaesu"></a></p>
+    <fieldset id="regions" hidden>
+      <legend data-t="s2.region"></legend>
+      <p data-t="s2.region.d"></p>
+      <label><input type="radio" name="region" value="exp"><span>EXP<small data-t="s2.region.exp"></small></span></label>
+      <label><input type="radio" name="region" value="usa"><span>USA<small data-t="s2.region.usa"></small></span></label>
+      <p class="quiet"><a href="#howbox" data-how="how-region" data-t="s2.region.how"></a></p>
+    </fieldset>
     <div class="drop" id="drop">
       <input type="file" id="file" accept=".zip,.exe,.bin" class="hide">
       <label for="file" class="btn" id="pick"></label>
@@ -255,7 +262,7 @@
       <legend data-t="m.title"></legend>
       <p data-t="m.lead"></p>
       <label><input type="checkbox"><span data-t="m.model"></span></label>
-      <label><input type="checkbox"><span data-t="m.region"></span></label>
+      <label><input type="checkbox" id="regionok"><span id="myregion" data-t="m.region"></span></label>
       <label><input type="checkbox"><span data-t="m.version"></span></label>
       <label><input type="checkbox"><span data-t="m.backup"></span></label>
     </fieldset>

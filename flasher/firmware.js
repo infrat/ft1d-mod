@@ -30,21 +30,27 @@
     return Array.from(new Uint8Array(out.buffer), x => x.toString(16).padStart(2, '0')).join('');
   }
 
-  // kind: original, modified (both may be written); size, installer, usa, foreign (refused)
-  async function inspect(bytes) {
-    const P = root.FT1D.PRINTS, info = { size: bytes.length };
+  const REGIONS = ['exp', 'usa'];
+  const regionOf = patch => REGIONS.find(r => root.FT1D.PRINTS[r].sha256 === patch.base.sha256);      // the version of the radio a patch file is for
+  // USA is offered only when a released version has a patch file for it. Without one the page works for EXP alone and asks nothing.
+  const offersUsa = () => root.FT1D.PATCHES.some(p => regionOf(p) === 'usa');
+
+  // region: the version of the radio chosen by the user
+  // kind: original, modified (both may be written); size, installer, foreign, exp and usa: an image for the other region (refused)
+  async function inspect(bytes, region = 'exp') {
+    const P = root.FT1D.PRINTS, own = P[region], other = REGIONS.find(r => r !== region), info = { size: bytes.length, region: region.toUpperCase() };
     const magic = String.fromCharCode(bytes[0], bytes[1]);
     if (bytes.length !== SIZE) return { ...info, ok: false, kind: magic === 'MZ' || magic === 'PK' ? 'installer' : 'size' };
     info.md5 = md5(bytes); info.sum = root.FT1D.sum32(root.FT1D.total(bytes));
     const vectors = await sha(bytes.subarray(0, 0x400));
-    if (await sha(bytes) === P.exp.sha256) return { ...info, ok: true, kind: 'original', changed: 0 };
-    if (vectors === P.usa.vectors) return { ...info, ok: false, kind: 'usa' };
+    if (await sha(bytes) === own.sha256) return { ...info, ok: true, kind: 'original', changed: 0 };
+    if (vectors === P[other].vectors) return { ...info, ok: false, kind: other };
     let changed = 0;
-    const blocks = P.exp.blocks.length / 8;
-    for (let i = 0; i < blocks; i++) if ((await sha(bytes.subarray(i * BLOCK, (i + 1) * BLOCK))).slice(0, 8) !== P.exp.blocks.substr(8 * i, 8)) changed++;
-    const ok = vectors === P.exp.vectors && changed <= MAX_CHANGED;
+    const blocks = own.blocks.length / 8;
+    for (let i = 0; i < blocks; i++) if ((await sha(bytes.subarray(i * BLOCK, (i + 1) * BLOCK))).slice(0, 8) !== own.blocks.substr(8 * i, 8)) changed++;
+    const ok = vectors === own.vectors && changed <= MAX_CHANGED;
     return { ...info, ok, kind: ok ? 'modified' : 'foreign', changed, blocks };
   }
 
-  root.FT1D = Object.assign(root.FT1D || {}, { inspect, md5 });
+  root.FT1D = Object.assign(root.FT1D || {}, { inspect, md5, regionOf, offersUsa });
 })(globalThis);

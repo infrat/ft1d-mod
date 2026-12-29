@@ -1,9 +1,10 @@
 // The page: keeps the state, draws it in the chosen language and starts the protocol. No firmware logic here.
 (function () {
   'use strict';
-  const { Boot, FlashError, inspect, unpack, applyPatch, PATCHES, TEXTS } = globalThis.FT1D;
+  const { Boot, FlashError, inspect, unpack, applyPatch, regionOf, offersUsa, PATCHES, TEXTS, text } = globalThis.FT1D;
   const $ = id => document.getElementById(id);
-  const CELLS = 40;
+  const CELLS = 40, USA = offersUsa();
+  const patches = region => PATCHES.filter(p => regionOf(p) === region);
 
   // /pl/ is always in Polish; the main address follows the earlier choice, then the browser
   let lang = document.documentElement.lang === 'pl' ? 'pl' : '';
@@ -11,13 +12,14 @@
   if (!TEXTS[lang]) lang = navigator.language?.toLowerCase().startsWith('pl') ? 'pl' : 'en';
 
   // phase: idle, checking, checked, starting, erasing, writing, done, failed
+  // region: exp or usa, chosen by the user, null before that; source: the file chosen by the user
   // base: the original taken from the user's file; choice: a patch or null for the original; file: what will be written
-  const S = { phase: 'idle', base: null, choice: PATCHES[0] ?? null, problem: null, file: null, reading: false, info: null, stale: false, boot: null, progress: null, error: null, broken: false, log: [] };
+  const S = { phase: 'idle', region: USA ? null : 'exp', source: null, base: null, choice: patches('exp')[0] ?? null, problem: null, file: null, reading: false, info: null, stale: false, boot: null, progress: null, error: null, broken: false, log: [] };
   const busy = () => ['checking', 'starting', 'erasing', 'writing'].includes(S.phase);
   const flashing = () => ['starting', 'erasing', 'writing'].includes(S.phase);
 
   function t(key, params = {}) {
-    return (TEXTS[lang][key] ?? key).replace(/\{(\w+)\}/g, (_, k) => k === 'step' ? t('step.' + params.step) : params[k] ?? '');
+    return (text(lang, key, USA) ?? key).replace(/\{(\w+)\}/g, (_, k) => k === 'step' ? t('step.' + params.step) : params[k] ?? '');
   }
   function el(tag, cls, ...kids) { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e; }
 
@@ -40,7 +42,7 @@
     $('pick').textContent = t(f || S.base ? 's2.other' : 's2.pick');
     $('save').hidden = !f?.ok || !S.base;
     drawVersions();
-    if (S.base) $('source').append(el('p', 'note good', t('s2.found', { name: S.base.name })));
+    if (S.base) $('source').append(el('p', 'note good', t('s2.found', { name: S.base.name, region: S.region.toUpperCase() })));
     if (S.reading) return box.append(el('p', 'quiet', t('s2.reading')));
     if (S.problem) box.append(el('p', 'note bad', t('file.' + S.problem)));
     if (!f) return;
@@ -49,11 +51,12 @@
     box.append(dl, el('p', 'note ' + (f.ok ? 'good' : 'bad'), t('file.' + f.kind, { ...f, size: f.size.toLocaleString(lang) })));
   }
 
-  const versions = [...PATCHES, null];                              // null: the original
+  let versions = [];                                                // the last one is null: the original
   function drawVersions() {
-    $('versions').hidden = !S.base; $('versions').disabled = flashing(); $('noversions').hidden = PATCHES.length > 0;
-    if ($('choices').lang !== lang) {                                // only when the language changes, so that the keyboard focus stays
-      $('choices').lang = lang;
+    $('versions').hidden = !S.base; $('versions').disabled = flashing(); $('noversions').hidden = patches(S.region).length > 0;
+    const drawn = `${lang} ${S.region}`;
+    if ($('choices').dataset.drawn !== drawn) {                      // only when something changes, so that the keyboard focus stays
+      $('choices').dataset.drawn = drawn; versions = [...patches(S.region), null];
       $('choices').replaceChildren(...versions.map(p => {
         const input = el('input'); input.type = 'radio'; input.name = 'version';
         input.addEventListener('change', () => choose(p));
@@ -104,9 +107,12 @@
     $('check').disabled = !ok || busy();
     $('check').textContent = t(S.phase === 'checking' ? 's3.busy' : S.info ? 's3.again' : 's3.go');
     $('stop').hidden = S.phase !== 'checking';
-    $('file').disabled = flashing(); $('pick').classList.toggle('off', flashing());
+    $('file').disabled = flashing() || !S.region; $('pick').classList.toggle('off', $('file').disabled);
+    $('regions').hidden = !USA; $('regions').disabled = flashing();
+    $('myregion').textContent = t(S.region === 'usa' ? 'm.region.usa' : 'm.region');
+    $('regionok').disabled = !S.region;
     $('confirm').disabled = flashing(); $('slow').disabled = flashing();
-    const miss = [!S.file?.ok && 'file', !ready && 'check', !confirmed && 'confirm'].filter(Boolean);
+    const miss = [!S.region && 'region', !S.file?.ok && 'file', !ready && 'check', !confirmed && 'confirm'].filter(Boolean);
     $('write').disabled = busy() || miss.length > 0;
     $('missing').textContent = busy() || S.phase === 'done' || !miss.length ? '' : t('s4.missing', { list: miss.map(k => t('miss.' + k)).join(', ') });
   }
@@ -116,21 +122,23 @@
     document.querySelectorAll('[data-t]').forEach(e => { e.textContent = t(e.dataset.t); });
     document.querySelectorAll('[data-t-label]').forEach(e => e.setAttribute('aria-label', t(e.dataset.tLabel)));
     document.querySelectorAll('[data-lang]').forEach(a => a.setAttribute('aria-current', a.dataset.lang === lang));
-    if (S.file) $('dlgtext').textContent = t('dlg.text', { name: S.file.name });
+    if (S.file) $('dlgtext').textContent = question();
     drawLog(); update();
     document.dispatchEvent(new Event('language'));                   // demo.js draws its own texts
   }
+  const question = () => t('dlg.text', { name: S.file.name, region: S.region.toUpperCase() });
   function update() { drawFile(); drawChip(); drawDisplay(); drawResult(); drawButtons(); }
 
   async function take(file) {
-    if (!file || flashing()) return;
+    if (!file || flashing() || !S.region) return;
+    const region = S.region, look = b => inspect(b, region); S.source = file;
     const job = S.job = {}, late = () => S.job !== job;               // late: another file or version was chosen in the meantime
     S.file = null; S.problem = null; S.reading = true; update();
     try {
       let bytes = new Uint8Array(await file.arrayBuffer()), name = file.name;
-      const found = await unpack(name, bytes, async b => (await inspect(b)).kind === 'original');
+      const found = await unpack(name, bytes, async b => (await look(b)).kind === 'original');
       if (found) { bytes = found.image; name = found.program; }
-      const info = await inspect(bytes);
+      const info = await look(bytes);
       if (late()) return;
       if (info.kind === 'original') { S.base = { name, bytes }; return await build(); }
       S.base = null; S.file = { name, bytes, ...info };
@@ -138,14 +146,21 @@
     S.reading = false; update();
   }
 
+  function chooseRegion(region) {                                     // the other image from the same package, and the user confirms the version of the radio again
+    if (flashing() || region === S.region) return;
+    Object.assign(S, { region, choice: patches(region)[0] ?? null, problem: null, base: null, file: null });
+    $('regionok').checked = false;
+    if (S.source) take(S.source); else update();
+  }
+
   function choose(p) { if (!flashing()) { S.choice = p; S.problem = null; build(); } }
 
   async function build() {                                            // the chosen version from the original
-    const job = S.job = {}, p = S.choice, base = S.base; let file = null, problem = S.problem;
+    const job = S.job = {}, p = S.choice, base = S.base, region = S.region; let file = null, problem = S.problem;
     S.file = null; S.reading = !!base; update();
     if (base) try {
       const bytes = p ? await applyPatch(base.bytes, p) : base.bytes;
-      file = { name: `ft1d_3.01_${p ? 'overtone_' + p.version.replace(/[^\w.-]+/g, '_') : 'original'}.bin`, version: p?.version ?? 'original', bytes, ...await inspect(bytes) };
+      file = { name: `ft1d_3.01_${region === 'usa' ? 'usa_' : ''}${p ? 'overtone_' + p.version.replace(/[^\w.-]+/g, '_') : 'original'}.bin`, version: p?.version ?? 'original', bytes, ...await inspect(bytes, region) };
     } catch (e) { problem = e.kind ?? 'unreadable'; }
     if (S.job !== job) return;
     Object.assign(S, { file, problem, reading: false }); update();
@@ -215,6 +230,7 @@
       draw();
     });
   });
+  document.querySelectorAll('[name=region]').forEach(i => { i.checked = false; i.addEventListener('change', () => chooseRegion(i.value)); });
   $('file').addEventListener('change', e => { take(e.target.files[0]); e.target.value = ''; });
   const drop = $('drop');
   for (const n of ['dragenter', 'dragover']) drop.addEventListener(n, e => { e.preventDefault(); drop.classList.add('over'); });
@@ -226,7 +242,7 @@
   $('confirm').addEventListener('change', drawButtons);
   $('check').addEventListener('click', check);
   $('stop').addEventListener('click', () => { S.stopped = true; S.boot.close(); });
-  $('write').addEventListener('click', () => { $('dlgtext').textContent = t('dlg.text', { name: S.file.name }); $('dlg').showModal(); });
+  $('write').addEventListener('click', () => { $('dlgtext').textContent = question(); $('dlg').showModal(); });
   $('no').addEventListener('click', () => $('dlg').close());
   $('yes').addEventListener('click', () => { $('dlg').close(); if (S.phase === 'checked' && S.file?.ok) flash(); });
   $('copy').addEventListener('click', async () => {

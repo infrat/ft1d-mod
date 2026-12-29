@@ -3,17 +3,17 @@
 // usage: node make-site.mjs DIRECTORY [VERSION]     VERSION is added to the addresses of scripts and styles, so that a page never mixes old and new files
 import { copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import './i18n.js';
+import './i18n.js'; import './fingerprints.js'; import './firmware.js'; import './patches.js';
 
 export const SITE = 'https://infrat.github.io/overtone/';
 // The address of the counter, from ../counter/template.yaml. Empty: the published page counts nothing and makes no network requests.
 export const COUNTER = 'https://zkip56bdjr7otkspdtc4attahe0vlics.lambda-url.eu-central-1.on.aws/';
-const { TEXTS } = globalThis.FT1D, here = new URL('./', import.meta.url);
+const { TEXTS, text, offersUsa } = globalThis.FT1D, here = new URL('./', import.meta.url);
 const PAGES = [{ lang: 'en', path: '', locale: 'en_US' }, { lang: 'pl', path: 'pl/', locale: 'pl_PL' }];
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-export function page(html, { lang, path, locale }, version = '', counter = COUNTER) {
-  const t = key => { if (!(key in TEXTS[lang])) throw new Error(`no text ${key} in ${lang}`); return esc(TEXTS[lang][key]); };
+export function page(html, { lang, path, locale }, version = '', counter = COUNTER, usa = offersUsa()) {
+  const t = key => { if (!(key in TEXTS[lang])) throw new Error(`no text ${key} in ${lang}`); return esc(text(lang, key, usa)); };
   const up = '../'.repeat(path.split('/').length - 1), v = version && '?' + version;
   const links = [`<link rel="canonical" href="${SITE}${path}">`, ...PAGES.map(p => `<link rel="alternate" hreflang="${p.lang}" href="${SITE}${p.path}">`),
     `<link rel="alternate" hreflang="x-default" href="${SITE}">`, `<meta property="og:url" content="${SITE}${path}">`, `<meta property="og:locale" content="${locale}">`,
@@ -35,7 +35,7 @@ ${PAGES.map(p => `<url><loc>${SITE}${p.path}</loc>${PAGES.map(q => `<xhtml:link 
 </urlset>
 `;
 
-export const pages = (version, counter) => PAGES.map(p => ({ ...p, html: page(readFileSync(new URL('index.html', here), 'utf8'), p, version, counter) }));
+export const pages = (version, counter, usa) => PAGES.map(p => ({ ...p, html: page(readFileSync(new URL('index.html', here), 'utf8'), p, version, counter, usa) }));
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [dir, version] = process.argv.slice(2);

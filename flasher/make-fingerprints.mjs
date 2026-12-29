@@ -9,6 +9,6 @@ const print = path => {
   let blocks = ''; for (let a = 0; a < used; a += 4096) blocks += sha(d.subarray(a, a + 4096)).slice(0, 8);
   return { sha256: sha(d), vectors: sha(d.subarray(0, 0x400)), blocks };
 };
-const exp = print(process.argv[2]), usa = print(process.argv[3]); delete usa.blocks;
+const exp = print(process.argv[2]), usa = print(process.argv[3]);
 console.log(`// Hashes of the original FT1D firmware 3.01, made by make-fingerprints.mjs. blocks: 8 digits of SHA-256 for every 4 KB.
 globalThis.FT1D = Object.assign(globalThis.FT1D || {}, { PRINTS: ${JSON.stringify({ exp, usa }, null, 1)} });`);

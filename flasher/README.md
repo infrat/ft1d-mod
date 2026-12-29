@@ -23,13 +23,18 @@ When `COUNTER` in `make-site.mjs` holds the address of the [counter](../counter/
 
 ## From the Yaesu package to the image
 1. The user chooses `FT1D_Firmware_Update_0908.zip` from [yaesu.com](https://yaesu.com/product-detail.aspx?Model=FT1DR/XDR&CatName=Legacy), as downloaded. The updater `.exe` or the unpacked original `.bin` works too.
-2. `yaesu.js` finds the updater in it, decrypts the firmware and accepts only the original 3.01 (EXP).
+2. `yaesu.js` finds the updater in it, decrypts the firmware and accepts only the original 3.01 for the chosen version of the radio, EXP or USA.
 3. `patch.js` applies the chosen version. The result is used only when its SHA-256 is the one in the patch file.
 4. The image is written to the radio or saved as a `.bin` file. The original can be chosen too, to go back to it.
 
-The versions come from the [releases](https://github.com/infrat/overtone/releases) of this repository. When the site is published, `.github/workflows/site.yml` makes `patches.js` from their patch files. The page offers only the newest version and the original; the older ones stay in the releases. In the repository `patches.js` is empty, so a local copy offers only the original. To fill it:
+The versions come from the [releases](https://github.com/infrat/overtone/releases) of this repository. When the site is published, `.github/workflows/site.yml` makes `patches.js` from their patch files. The page offers only the newest version and the original; the older ones stay in the releases. A release can have one patch file for EXP and one for USA. In the repository `patches.js` is empty, so a local copy offers only the original. To fill it:
 
     node make-patches.mjs FILE.json ... > patches.js
+
+## EXP and USA
+The two versions of the radio have different firmware, and with the wrong one the radio may show only `FIRM ERROR` (seen in an emulator). USA is offered only when `patches.js` has a patch file for it (`offersUsa` in `firmware.js`). Then step 2 first asks for the version of the radio, without a default, changing it clears the confirmation in step 3, and texts with a key `*.both` replace the ordinary ones. Without such a file the page works for EXP alone and asks nothing.
+
+**Nobody has tried the USA firmware on a radio yet.** The page says so in the table of radios, at the choice and in the confirmation; change these texts (`st.usa.state.both`, `st.tested.1.both`, `s2.region.usa`, `m.region.usa`) when somebody has.
 
 ## What is checked
 | What | How |
@@ -38,7 +43,7 @@ The versions come from the [releases](https://github.com/infrat/overtone/release
 | block size | read from the radio and used for writing; only 64, 128, 256, 512 or 1024 bytes |
 | model, region, version | the user confirms them, because the boot program does not report them and the old firmware cannot be read. The Yaesu program does not check them either |
 | patch file | made for this original, addresses in range and in order, SHA-256 of the result |
-| firmware file | size, vector table and hashes of 4 KB blocks against the original 3.01 (EXP). USA images and foreign files are refused. At most 40 changed blocks |
+| firmware file | size, vector table and hashes of 4 KB blocks against the original 3.01 for the chosen version of the radio. Images for the other version and foreign files are refused. At most 40 changed blocks |
 | result | the sum of the memory reported by the radio against the file |
 
 ## The demo
@@ -54,6 +59,6 @@ After a release that changes a screen, record it again in the firmware repositor
 **No Yaesu firmware belongs here**, only its hashes and the patch files with our changes.
 
 ## Tests
-    node test/test.mjs [EXP.bin [USA.bin [PATCHED.bin ...]]] [PACKAGE.zip [PATCH.json]]
+    node test/test.mjs [EXP.bin [USA.bin [PATCHED.bin ...]]] [PACKAGE.zip [PATCH.json ...]]
 
 Without the files, the checks that need Yaesu images are skipped.

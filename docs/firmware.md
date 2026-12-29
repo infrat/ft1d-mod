@@ -1,6 +1,6 @@
 # The modified firmware
 
-The base is the Yaesu main firmware 3.01 (EXP) for the FT1DR/DE. The changes are added to it; the DSP firmware is not touched.
+The base is the Yaesu main firmware 3.01 for the FT1DR/DE, in the EXP or USA version. The changes are the same in both. The changes are added to it; the DSP firmware is not touched.
 
 ## Switches
 
@@ -69,4 +69,6 @@ The emulator used for the tests has no DSP, RF path, GPS or SD card, so it canno
 | POTA SPOT, EMAIL | not yet | yes, nothing sent through the real gateways |
 | APRS list fixes, version screen | not yet | yes |
 | 1.0.1: typing and menus without switches | not yet | yes |
+| USA version | **not yet, nothing of it** | yes: the same tests as for EXP, except the making of a release |
+| 1.1.0 for EXP: the same as 1.0.1 except the number | not yet | yes |
 | Web flasher | not yet | simulated radio only |
