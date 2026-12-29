@@ -2,7 +2,7 @@
 
 The numbers are versions of this firmware. All of them are based on the Yaesu main firmware 3.01 (EXP).
 
-## 1.0.1 (unreleased)
+## 1.0.1 (2026-12-29)
 
 - The switches NEW TEXT INPUT and NEW MENUS are gone from SET → DISPLAY: the new typing and menus are always on, also when they were switched off in 1.0.0. DUAL DISPLAY stays.
 
