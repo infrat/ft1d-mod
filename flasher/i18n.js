@@ -4,7 +4,7 @@
   const pl = {
     'title': 'Overtone Firmware do Yaesu FT1D',
     'description': 'Zmodyfikowany firmware do Yaesu FT1DR/DE: nazwy kanałów, pisanie jak na telefonie, nowe menu APRS i SET, SOTA, POTA, e-mail i WhatsApp przez APRS. Wypróbuj go na stronie i wgraj do radia z przeglądarki.',
-    'name.for': 'do Yaesu FT1D',
+    'name.for': 'Firmware do Yaesu FT1D',
     'nav': 'Sekcje strony',
     'nav.features': 'Funkcje',
     'nav.status': 'Dla jakiego radia',
@@ -266,7 +266,7 @@
   const en = {
     'title': 'Overtone Firmware for the Yaesu FT1D',
     'description': 'Modified firmware for the Yaesu FT1DR/DE: channel names, phone-style typing, new APRS and SET menus, SOTA, POTA, e-mail and WhatsApp over APRS. Try it on the page and write it to the radio from the browser.',
-    'name.for': 'for Yaesu FT1D',
+    'name.for': 'Firmware for Yaesu FT1D',
     'nav': 'Sections of the page',
     'nav.features': 'Features',
     'nav.status': 'Supported radios',

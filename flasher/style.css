@@ -38,7 +38,9 @@ small { display: block; color: var(--quiet); font-size: .9rem; line-height: 1.45
 .shell a { color: inherit; }
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.75rem; padding-block: 1rem; }
 .name { margin-right: auto; font: 700 1.25rem/1 var(--label); text-decoration: none; white-space: nowrap; }
-.name small { margin-top: .3rem; color: var(--shell-quiet); font: 400 .9rem/1 system-ui, sans-serif; }
+.logo { display: block; width: 11.5rem; fill: currentColor; }
+.logo .over { fill: var(--signal); }
+.name small { margin-top: .5rem; color: var(--shell-quiet); font: 400 .9rem/1 system-ui, sans-serif; }
 .bar nav { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
 .bar nav a { padding: .6rem 0; text-decoration: none; white-space: nowrap; }
 .bar nav a:hover { text-decoration: underline; text-underline-offset: .3em; }
@@ -112,6 +114,8 @@ figcaption b { display: block; color: var(--ink); font-family: var(--label); }
 .steps section > :last-child { margin-bottom: 0; }
 footer { margin-top: 2.5rem; }
 footer p { margin: 0 0 .25rem; }
+.sign { display: block; width: 2.1rem; margin-bottom: .9rem; fill: currentColor; }
+.sign .over { fill: var(--go); }
 
 .note { padding: .75rem 1rem; border-radius: 8px; max-width: none; }
 .warn { background: var(--warn-bg); color: var(--warn-ink); }
