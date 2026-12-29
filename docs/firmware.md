@@ -68,4 +68,5 @@ The emulator used for the tests has no DSP, RF path, GPS or SD card, so it canno
 | Channel names, text input, other menu screens | written to the radio, not checked systematically | yes |
 | POTA SPOT, EMAIL | not yet | yes, nothing sent through the real gateways |
 | APRS list fixes, version screen | not yet | yes |
+| 1.0.1: typing and menus without switches | not yet | yes |
 | Web flasher | not yet | simulated radio only |
