@@ -19,8 +19,8 @@ The layout of the dual band screen is chosen in SET → DISPLAY, also the origin
 | Radio | Supported |
 |---|---|
 | FT1DR / FT1DE, EXP version, main firmware 3.01 | yes |
-| FT1DR, USA version | no |
-| FT1XDR / FT1XDE | no, its firmware is not compatible |
+| FT1DR, USA version | in progress, do not flash yet |
+| FT1XDR / FT1XDE | in progress, do not flash yet: its firmware is not compatible |
 
 ## Downloads
 

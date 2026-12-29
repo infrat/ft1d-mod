@@ -90,6 +90,8 @@ figcaption b { display: block; color: var(--ink); font-family: var(--label); }
 .services dt { color: var(--ink); font: 700 1rem/1.55 var(--label); }
 .services dd, .fits dd { font: inherit; }
 .services .note { margin: 0; }
+.services .note p { margin: .35rem 0 0; max-width: none; }
+.ask { color: var(--ink); font-weight: 600; }
 .stack { display: grid; gap: 1rem; }
 .halves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem clamp(1.5rem, 5vw, 4rem); }
 .halves p:last-child { margin-bottom: 0; }
@@ -97,7 +99,7 @@ figcaption b { display: block; color: var(--ink); font-family: var(--label); }
 .fits { grid-template-columns: 1fr max-content; gap: 0; }
 .fits dt, .fits dd { padding: .55rem 0; border-bottom: 1px solid var(--line); color: var(--ink); }
 .fits dd { padding-left: 1rem; font-weight: 600; }
-.fits dd.no { color: var(--bad); }
+.fits dd.wip { color: var(--warn-ink); }
 
 /* the flasher */
 .flasher { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 48rem); gap: clamp(1.5rem, 4vw, 3.5rem); padding-block: clamp(2.5rem, 6vw, 4.5rem) 0; }
