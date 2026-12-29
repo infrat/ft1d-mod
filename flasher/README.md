@@ -19,7 +19,7 @@ makes `/` in English and `/pl/` in Polish with the texts from `i18n.js` already 
 `/pl/` is always in Polish. `/` changes to the language chosen earlier or, without one, to that of the browser. The language links change the texts and the address without loading the page again, so the chosen file and the connection with the radio stay.
 
 ## The counter
-When `COUNTER` in `make-site.mjs` holds the address of the [counter](../counter/README.md), the published pages send one message after a successful flash and one after saving a `.bin` file: `flash` or `save` and the version (`1.0.1`, `original`, or `other` for a ready `.bin` chosen by the user). The Content-Security-Policy then allows this one address, and step 2 tells the user about it. When the message cannot be sent, nothing happens. With an empty `COUNTER` and in a local copy nothing is sent.
+When `COUNTER` in `make-site.mjs` holds the address of the [counter](../counter/README.md), the published pages send one message after a successful flash and one after saving a `.bin` file: `flash` or `save` and the version (`1.0.1`, `original`, or `other` for a ready `.bin` chosen by the user). The Content-Security-Policy then allows this one address. When the message cannot be sent, nothing happens. With an empty `COUNTER` and in a local copy nothing is sent.
 
 ## From the Yaesu package to the image
 1. The user chooses `FT1D_Firmware_Update_0908.zip` from [yaesu.com](https://yaesu.com/product-detail.aspx?Model=FT1DR/XDR&CatName=Legacy), as downloaded. The updater `.exe` or the unpacked original `.bin` works too.

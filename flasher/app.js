@@ -216,7 +216,6 @@
     update();
   }
 
-  $('counted').hidden = !counter;
   $('cells').append(...Array.from({ length: CELLS }, () => el('i')));
   // Changes the language in place: loading the other page would lose the chosen file and the connection with the radio.
   const published = document.querySelector('link[rel=canonical]');    // only the pages from make-site.mjs have the address /pl/
