@@ -4,25 +4,145 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file:; img-src data:; base-uri 'none'; form-action 'none'">
-<title>FT1D Flasher</title>
+<title>FT1D Mod</title>
+<meta name="description" content="Modified firmware for the Yaesu FT1DR/DE: channel names, phone-style typing, new APRS and SET menus, SOTA, POTA, e-mail and WhatsApp over APRS. Try it on the page and write it to the radio from the browser.">
+<meta property="og:title" content="FT1D Mod: modified firmware for the Yaesu FT1D">
+<meta property="og:description" content="Channel names, phone-style typing, new APRS and SET menus, SOTA and POTA spots. With a demo and a web flasher.">
+<meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23232a2e'/%3E%3Crect x='5' y='3' width='6' height='10' rx='1' fill='%23c9d3b8'/%3E%3Crect x='6' y='4' width='4' height='4' fill='%23232a2e'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>
-  <div class="bar">
-    <h1 data-t="title"></h1>
+<div class="shell">
+  <header class="bar wide">
+    <a class="name" href="#top">FT1D Mod</a>
+    <nav data-t-label="nav">
+      <a href="#features" data-t="nav.features"></a>
+      <a href="#status" data-t="nav.status"></a>
+      <a href="#flash" data-t="nav.flash"></a>
+      <a href="#help" data-t="nav.help"></a>
+      <a href="https://github.com/infrat/ft1d-mod" target="_blank" rel="noopener noreferrer">GitHub</a>
+    </nav>
     <div class="lang" role="group" data-t-label="lang">
       <button type="button" data-lang="pl" lang="pl" aria-label="Polski">PL</button>
       <button type="button" data-lang="en" lang="en" aria-label="English">EN</button>
     </div>
+  </header>
+  <div class="hero wide" id="top">
+    <div class="pitch">
+      <h1 data-t="hero.title"></h1>
+      <p class="lead" data-t="hero.lead"></p>
+      <div class="row">
+        <a class="btn go" href="#flash" data-t="hero.flash"></a>
+        <a class="btn plain" href="#features" data-t="hero.more"></a>
+      </div>
+      <p class="facts" data-t="hero.facts"></p>
+    </div>
+    <div class="demo" id="demo" role="group" data-t-label="demo">
+      <div class="scenes" role="group" data-t-label="demo.scenes" id="scenes">
+        <button type="button" data-scene="names" data-t="demo.names"></button>
+        <button type="button" data-scene="typing" data-t="demo.typing"></button>
+        <button type="button" data-scene="sota" data-t="demo.sota"></button>
+        <button type="button" data-scene="whatsapp" data-t="demo.whatsapp"></button>
+      </div>
+      <div class="radio">
+        <div class="glass"><canvas id="screen" role="img" data-t-label="demo.screen"></canvas></div>
+        <div class="keys" id="keys"></div>
+      </div>
+      <p class="say" id="say" role="status"></p>
+      <p class="facts" data-t="demo.note"></p>
+    </div>
   </div>
-  <p class="lead" data-t="lead"></p>
-  <p class="note warn" data-t="warn"></p>
-  <p class="note bad" id="nosupport" data-t="nosupport" hidden></p>
-</header>
+</div>
 
 <main>
+  <div class="wide" id="features">
+    <section class="part">
+      <h2 data-t="f.names"></h2>
+      <p data-t="f.names.d"></p>
+      <div class="four">
+        <figure><canvas data-shot="mode 1" role="img" data-t-label="f.names.1"></canvas><figcaption><b>FREQ</b> <span data-t="f.names.1"></span></figcaption></figure>
+        <figure><canvas data-shot="mode 0" role="img" data-t-label="f.names.2"></canvas><figcaption><b>FREQ+NAME</b> <span data-t="f.names.2"></span></figcaption></figure>
+        <figure><canvas data-shot="mode 2" role="img" data-t-label="f.names.3"></canvas><figcaption><b>NAME+FREQ</b> <span data-t="f.names.3"></span></figcaption></figure>
+        <figure><canvas data-shot="mode 3" role="img" data-t-label="f.names.4"></canvas><figcaption><b>NAME</b> <span data-t="f.names.4"></span></figcaption></figure>
+      </div>
+    </section>
+
+    <section class="part versus">
+      <div class="pair">
+        <div><h2 data-t="f.type"></h2><p data-t="f.type.d"></p><p class="count" data-t="f.type.n"></p></div>
+        <figure><figcaption data-t="f.before"></figcaption><canvas data-shot="pair type 0" role="img" data-t-label="f.before"></canvas></figure>
+        <figure><figcaption data-t="f.after"></figcaption><canvas data-shot="pair type 1" role="img" data-t-label="f.after"></canvas></figure>
+      </div>
+      <div class="pair">
+        <div><h2 data-t="f.aprs"></h2><p data-t="f.aprs.d"></p></div>
+        <figure><figcaption data-t="f.before"></figcaption><canvas data-shot="pair aprs 0" role="img" data-t-label="f.before"></canvas></figure>
+        <figure><figcaption data-t="f.after"></figcaption><canvas data-shot="pair aprs 1" role="img" data-t-label="f.after"></canvas></figure>
+      </div>
+      <div class="pair">
+        <div><h2 data-t="f.set"></h2><p data-t="f.set.d"></p></div>
+        <figure><figcaption data-t="f.before"></figcaption><canvas data-shot="pair set 0" role="img" data-t-label="f.before"></canvas></figure>
+        <figure><figcaption data-t="f.after"></figcaption><canvas data-shot="pair set 1" role="img" data-t-label="f.after"></canvas></figure>
+      </div>
+    </section>
+
+    <section class="part services">
+      <div>
+        <h2 data-t="f.services"></h2>
+        <p data-t="f.services.d"></p>
+        <dl>
+          <dt>SOTA SPOT</dt><dd data-t="f.sota"></dd>
+          <dt>POTA SPOT</dt><dd data-t="f.pota"></dd>
+          <dt>EMAIL</dt><dd data-t="f.email"></dd>
+          <dt>WHATSAPP</dt><dd data-t="f.whatsapp"></dd>
+        </dl>
+        <p class="note warn" data-t="f.public"></p>
+      </div>
+      <div class="stack">
+        <canvas data-shot="scene sota -1" role="img" data-t-label="f.shot.spotted"></canvas>
+        <canvas data-shot="scene whatsapp -1" role="img" data-t-label="f.shot.whatsapp"></canvas>
+      </div>
+    </section>
+
+    <section class="part halves">
+      <div><h3 data-t="f.order"></h3><p data-t="f.order.d"></p></div>
+      <div><h3 data-t="f.off"></h3><p data-t="f.off.d"></p></div>
+    </section>
+  </div>
+
+  <div class="band" id="status"><div class="wide halves">
+    <div>
+      <h2 data-t="st.radio"></h2>
+      <dl class="fits">
+        <dt data-t="st.exp"></dt><dd class="ok" data-t="st.yes"></dd>
+        <dt data-t="st.usa"></dt><dd class="no" data-t="st.no"></dd>
+        <dt data-t="st.xd"></dt><dd class="no" data-t="st.no"></dd>
+      </dl>
+      <p data-t="st.how"></p>
+    </div>
+    <div>
+      <h2 data-t="st.tested"></h2>
+      <p data-t="st.tested.1"></p>
+      <p data-t="st.tested.2"></p>
+      <p><a href="https://github.com/infrat/ft1d-mod/blob/main/docs/firmware.md#what-has-been-tested" target="_blank" rel="noopener noreferrer" data-t="st.table"></a> · <a href="https://github.com/infrat/ft1d-mod/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer" data-t="st.log"></a></p>
+    </div>
+  </div></div>
+
+  <div class="wide flasher" id="flash">
+  <div class="intro">
+    <h2 data-t="flash.title"></h2>
+    <p data-t="lead"></p>
+    <ol class="toc">
+      <li><a href="#s1" data-t="s1"></a></li>
+      <li><a href="#s2" data-t="s2"></a></li>
+      <li><a href="#s3" data-t="s3"></a></li>
+      <li><a href="#s4" data-t="s4"></a></li>
+      <li><a href="#s5" data-t="s5"></a></li>
+    </ol>
+  </div>
+  <div class="steps">
+  <p class="note warn" data-t="warn"></p>
+  <p class="note bad" id="nosupport" data-t="nosupport" hidden></p>
   <section id="s1">
     <h2><b>1</b><span data-t="s1"></span></h2>
     <div class="split">
@@ -165,8 +285,9 @@
     </details>
     <details><summary data-t="h.reset"></summary><p data-t="h.reset.d"></p></details>
   </section>
+</div></div>
 </main>
-<footer class="quiet" data-t="foot"></footer>
+<footer class="wide quiet"><p data-t="foot"></p><p data-t="foot.author"></p></footer>
 
 <dialog id="dlg" aria-labelledby="dlgtitle">
   <h2 id="dlgtitle" data-t="dlg.title"></h2>
@@ -184,6 +305,8 @@
 <script src="patch.js"></script>
 <script src="patches.js"></script>
 <script src="i18n.js"></script>
+<script src="screens.js"></script>
+<script src="demo.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

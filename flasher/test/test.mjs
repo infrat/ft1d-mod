@@ -3,9 +3,9 @@
 // Without the files the checks that need Yaesu images are skipped. PATCH.json is the patch file of the last PATCHED.bin.
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import '../protocol.js'; import '../fingerprints.js'; import '../firmware.js'; import '../i18n.js'; import '../yaesu.js'; import '../patch.js'; import '../patches.js'; import './radio.js';
+import '../protocol.js'; import '../fingerprints.js'; import '../firmware.js'; import '../i18n.js'; import '../yaesu.js'; import '../patch.js'; import '../patches.js'; import '../screens.js'; import './radio.js';
 import { updater, zip } from './package.js';
-const { Boot, inspect, md5, verdict, unpack, parsePatch, applyPatch, PATCHES, TEXTS } = globalThis.FT1D, { Radio } = globalThis;
+const { Boot, inspect, md5, verdict, unpack, parsePatch, applyPatch, PATCHES, TEXTS, DEMO } = globalThis.FT1D, { Radio } = globalThis;
 
 const img = new Uint8Array(0x100000).fill(0xff);                 // a made-up image with blank blocks inside
 for (let i = 0; i < 0x18000; i++) img[i] = i * 7 + (i >> 8);
@@ -29,6 +29,7 @@ const patchOf = (from, to, changes) => ({ format: 'ft1d-patch-1', name: 'N0CALL 
 const kind = async f => { try { await f(); return 'no error'; } catch (e) { return e.kind ?? e; } };
 const must = (ok, why) => { if (!ok) throw new Error(why); };
 
+const at = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 const T = {
   'flashing at 38400': async () => { const x = await good({}); must(String(x.r.opens) === '19200,38400', x.r.opens); },
   'slow mode does not reopen the port': async () => { const x = await good({}, { slow: true }); must(String(x.r.opens) === '19200', x.r.opens); },
@@ -88,12 +89,23 @@ const T = {
     for (const k of p) { const v = t => String((t[k].match(/\{\w+\}/g) ?? []).sort()); must(v(TEXTS.pl) === v(TEXTS.en), k); }
   },
   'every text used on the page exists': () => {
-    const at = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
-    const used = [...at('index.html').matchAll(/data-t(?:-label)?="([^"]+)"/g), ...at('app.js').matchAll(/\bt\('([^'$]+)'/g)].map(m => m[1]).filter(k => !k.endsWith('.'));
+    const used = [...at('index.html').matchAll(/data-t(?:-label)?="([^"]+)"/g), ...(at('app.js') + at('demo.js')).matchAll(/\bt\('([^'$]+)'/g)].map(m => m[1]).filter(k => !k.endsWith('.'));
     const steps = [...at('protocol.js').matchAll(/ask\('(\w+)'/g)].map(m => 'step.' + m[1]), errors = [...at('protocol.js').matchAll(/FlashError\('(\w+)'/g)].map(m => 'err.' + m[1]);
     const kinds = ['firmware.js', 'patch.js', 'app.js'].flatMap(f => [...at(f).matchAll(/(?:kind: |PatchError\(|problem = )'(\w+)'/g)]).map(m => 'file.' + m[1]);
     const logs = [...at('protocol.js').matchAll(/this\.log\('(\w+)'/g)].map(m => 'log.' + m[1]), miss = [...used, ...steps, ...errors, ...kinds, ...logs].filter(k => !(k in TEXTS.en));
     must(used.length > 40 && kinds.length > 6 && !miss.length, miss);
+  },
+  'the demo: every key leads to a recorded screen, and every screen on the page exists': async () => {
+    const { nodes, scenes, pairs, homes, home, count, w, h } = DEMO, node = n => n in nodes;
+    const bytes = (await new Response(new Blob([Buffer.from(DEMO.pictures, 'base64')]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()).byteLength;
+    must(bytes === count * w * h / 8 && nodes.length <= count, bytes);
+    must(nodes.every(n => Object.values(n.to).every(node)) && Object.values(homes).flat().every(node) && Object.values(scenes).flat().every(([, n]) => node(n)), 'a missing screen');
+    must([0, 1, 2, 3].every(m => nodes.some(n => n.mode === m) && homes[m].length === 2), 'layouts');
+    const seen = new Set([home]); for (const n of seen) Object.values(nodes[n].to).forEach(m => seen.add(m));
+    const back = new Set(Object.values(homes).flat()); for (let grew = true; grew;) { grew = false; nodes.forEach((n, i) => { if (!back.has(i) && Object.values(n.to).some(m => back.has(m))) { back.add(i); grew = true; } }); }
+    const stuck = [...seen].filter(n => !back.has(n)); must(!stuck.length, 'no way back from ' + stuck);
+    for (const [, shot] of at('index.html').matchAll(/data-shot="([^"]+)"/g)) { const [kind, a, b] = shot.split(' '); must((kind === 'mode' ? homes[a][0] : kind === 'pair' ? pairs[a][b] : scenes[a].at(+b)[1]) < count, shot); }
+    for (const [, name] of at('index.html').matchAll(/data-scene="([^"]+)"/g)) must(scenes[name]?.length, name);
   },
 };
 const [exp, usa, ...patched] = process.argv.slice(2).filter(f => f.endsWith('.bin')).map(f => new Uint8Array(readFileSync(f)));

@@ -30,7 +30,7 @@ You download the original update package from [yaesu.com](https://yaesu.com/prod
 
 ## Flashing
 
-**[infrat.github.io/ft1d-mod](https://infrat.github.io/ft1d-mod/)** is a web page that builds the modified firmware from the Yaesu package and writes it to the radio from Chrome or Edge on a computer, over an SCU-18 or SCU-19 cable. It can also write the original back. Writing has been tested only on a simulated radio so far. How it works: [flasher/README.md](flasher/README.md).
+**[infrat.github.io/ft1d-mod](https://infrat.github.io/ft1d-mod/)** is the page of the project, with a demo of the firmware. It also builds the modified firmware from the Yaesu package and writes it to the radio from Chrome or Edge on a computer, over an SCU-18 or SCU-19 cable. It can also write the original back. Writing has been tested only on a simulated radio so far. How it works: [flasher/README.md](flasher/README.md).
 
 **Flashing erases the channels and settings.** Back up the memory to a microSD card first.
 

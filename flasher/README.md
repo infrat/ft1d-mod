@@ -1,6 +1,6 @@
-# FT1D Flasher
+# The website: FT1D Mod and its flasher
 
-A web page that takes the original firmware out of the Yaesu update package, applies the chosen version of our changes and writes the result to a Yaesu FT1DR/DE (EXP version) over Web Serial. In Polish and English, no dependencies, no build step.
+The page of the project: what the firmware changes, a demo to click through, supported radios, and the flasher. The flasher takes the original firmware out of the Yaesu update package, applies the chosen version of our changes and writes the result to a Yaesu FT1DR/DE (EXP version) over Web Serial. In Polish and English, no dependencies, no build step.
 
 **Status: tested only on a simulated radio.** The bytes it sends are the same as from `ft1d_flash.py`, which has been used on a real radio, plus one read-only query (`25`, the memory range). Not yet checked with a real radio and cable: Web Serial itself, above all closing and reopening the port when the speed changes to 38400 bit/s. If that fails, "Stay at 19,200 bit/s" avoids it.
 
@@ -32,8 +32,15 @@ The versions come from the [releases](https://github.com/infrat/ft1d-mod/release
 
 `EXPECTED` comes from a single radio. If another genuine FT1D reports something else, extend it.
 
+## The demo
+`screens.js` holds screens of a released version and the keys that lead from one to another. They were recorded in the emulator, so the page has pictures only and no firmware. `demo.js` shows them. The chosen layout of the dual band screen is remembered by `demo.js`, other changed settings are not.
+
+After a release that changes a screen, record it again in the firmware repository (about a minute) and check what the page says about testing (`st.tested.1` in `i18n.js`):
+
+    python3 tools/record_demo.py ../local/releases/IMAGE.bin
+
 ## Files
-`protocol.js` boot mode protocol · `firmware.js` image check · `fingerprints.js` hashes of the originals, made by `make-fingerprints.mjs` · `yaesu.js` ZIP, updater and its cipher · `patch.js` patch files · `patches.js` released versions, made by `make-patches.mjs` · `i18n.js` all texts · `app.js` page logic · `test/radio.js` simulated radio · `test/package.js` made-up Yaesu package
+`protocol.js` boot mode protocol · `firmware.js` image check · `fingerprints.js` hashes of the originals, made by `make-fingerprints.mjs` · `yaesu.js` ZIP, updater and its cipher · `patch.js` patch files · `patches.js` released versions, made by `make-patches.mjs` · `i18n.js` all texts · `app.js` logic of the flasher · `demo.js` the demo · `screens.js` its screens, made by `tools/record_demo.py` of the firmware repository · `test/radio.js` simulated radio · `test/package.js` made-up Yaesu package
 
 **No Yaesu firmware belongs here**, only its hashes and the patch files with our changes.
 

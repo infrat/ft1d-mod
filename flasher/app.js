@@ -118,6 +118,7 @@
     document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === lang));
     if (S.file) $('dlgtext').textContent = t('dlg.text', { name: S.file.name });
     drawLog(); update();
+    document.dispatchEvent(new Event('language'));                   // demo.js draws its own texts
   }
   function update() { drawFile(); drawChip(); drawDisplay(); drawResult(); drawButtons(); }
 
