@@ -2,7 +2,7 @@
 
 The numbers are versions of this firmware. All of them are based on the Yaesu main firmware 3.01, up to 1.0.1 only EXP, since 1.1.0 EXP and USA.
 
-## 1.1.0 (unreleased)
+## 1.1.0 (2026-12-30)
 
 - A version for the **USA** FT1DR, with the same functions as for EXP. It has passed the tests in an emulator, but **nobody has tried it on a radio yet**.
 - The web flasher asks whether the radio is EXP or USA and takes the right firmware out of the Yaesu package.
