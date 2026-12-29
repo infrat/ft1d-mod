@@ -24,7 +24,7 @@ makes `/` in English and `/pl/` in Polish with the texts from `i18n.js` already 
 3. `patch.js` applies the chosen version. The result is used only when its SHA-256 is the one in the patch file.
 4. The image is written to the radio or saved as a `.bin` file. The original can be chosen too, to go back to it.
 
-The versions come from the [releases](https://github.com/infrat/overtone/releases) of this repository. When the site is published, `.github/workflows/site.yml` makes `patches.js` from their patch files. In the repository `patches.js` is empty, so a local copy offers only the original. To fill it:
+The versions come from the [releases](https://github.com/infrat/overtone/releases) of this repository. When the site is published, `.github/workflows/site.yml` makes `patches.js` from their patch files. The page offers only the newest version and the original; the older ones stay in the releases. In the repository `patches.js` is empty, so a local copy offers only the original. To fill it:
 
     node make-patches.mjs FILE.json ... > patches.js
 
@@ -47,7 +47,7 @@ After a release that changes a screen, record it again in the firmware repositor
     python3 tools/record_demo.py ../local/releases/IMAGE.bin
 
 ## Files
-`protocol.js` boot mode protocol · `firmware.js` image check · `fingerprints.js` hashes of the originals, made by `make-fingerprints.mjs` · `yaesu.js` ZIP, updater and its cipher · `patch.js` patch files · `patches.js` released versions, made by `make-patches.mjs` · `i18n.js` all texts · `make-site.mjs` makes the published pages · `app.js` logic of the flasher · `demo.js` the demo · `screens.js` its screens, made by `tools/record_demo.py` of the firmware repository · `test/radio.js` simulated radio · `test/package.js` made-up Yaesu package
+`protocol.js` boot mode protocol · `firmware.js` image check · `fingerprints.js` hashes of the originals, made by `make-fingerprints.mjs` · `yaesu.js` ZIP, updater and its cipher · `patch.js` patch files · `patches.js` the newest released version, made by `make-patches.mjs` · `i18n.js` all texts · `make-site.mjs` makes the published pages · `app.js` logic of the flasher · `demo.js` the demo · `screens.js` its screens, made by `tools/record_demo.py` of the firmware repository · `test/radio.js` simulated radio · `test/package.js` made-up Yaesu package
 
 **No Yaesu firmware belongs here**, only its hashes and the patch files with our changes.
 

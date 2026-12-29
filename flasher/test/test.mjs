@@ -1,7 +1,9 @@
 // Tests of the protocol, the image check and the texts on a simulated radio. No real port is used.
 // usage: node test/test.mjs [EXP.bin [USA.bin [PATCHED.bin ...]]] [PACKAGE.zip [PATCH.json]]
 // Without the files the checks that need Yaesu images are skipped. PATCH.json is the patch file of the last PATCHED.bin.
-import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { createHash } from 'node:crypto';
 import '../protocol.js'; import '../fingerprints.js'; import '../firmware.js'; import '../i18n.js'; import '../yaesu.js'; import '../patch.js'; import '../patches.js'; import '../screens.js'; import './radio.js';
 import { SITE, pages, sitemap } from '../make-site.mjs';
@@ -84,6 +86,13 @@ const T = {
   },
   'the versions on the page are valid patches of the original': () => {
     for (const p of PATCHES) { parsePatch(JSON.stringify(p)); must(p.base.sha256 === globalThis.FT1D.PRINTS.exp.sha256 && !/dev/.test(p.version), p.name); }
+  },
+  'the page offers only the newest version': () => {
+    const dir = mkdtempSync(tmpdir() + '/patches-'), make = (...files) => execFileSync(process.execPath, [new URL('../make-patches.mjs', import.meta.url).pathname, ...files], { encoding: 'utf8' });
+    try {
+      const files = ['1.0.9', '1.0.10', '1.0.2'].map(v => { const f = `${dir}/${v}.json`; writeFileSync(f, JSON.stringify({ ...patchOf(img, other, [['000005', 'AA==']]), version: v })); return f; });
+      must(String(make(...files).match(/"version":"[^"]+"/g)) === '"version":"1.0.10"', make(...files)); must(make().includes('PATCHES: []'), make());
+    } finally { rmSync(dir, { recursive: true }); }
   },
   'both languages have the same texts': () => {
     const [p, e] = [TEXTS.pl, TEXTS.en].map(t => Object.keys(t).sort()); must(String(p) === String(e), p.filter(k => !e.includes(k)) + ' / ' + e.filter(k => !p.includes(k)));

@@ -1,4 +1,4 @@
-# Tests the flasher and publishes it at https://infrat.github.io/overtone/ with the versions from the published releases.
+# Tests the flasher and publishes it at https://infrat.github.io/overtone/ with the newest version from the published releases.
 # Runs after a push to main and after a release is published or deleted.
 name: Site
 on:

@@ -53,7 +53,7 @@
         const input = el('input'); input.type = 'radio'; input.name = 'version';
         input.addEventListener('change', () => choose(p));
         const about = p ? t('s2.build', { build: p.build ?? '–' }) : t('s2.original.d');
-        return el('label', '', input, el('span', '', p ? p.name : t('s2.original'), el('small', '', about)));
+        return el('label', '', input, el('span', '', p ? `Overtone Firmware ${p.version}` : t('s2.original'), el('small', '', about)));
       }));
     }
     $('choices').querySelectorAll('input').forEach((i, n) => { i.checked = versions[n] === S.choice; });
@@ -146,7 +146,7 @@
     S.file = null; S.reading = !!base; update();
     if (base) try {
       const bytes = p ? await applyPatch(base.bytes, p) : base.bytes;
-      file = { name: `ft1d_3.01_${p ? p.name.toLowerCase().replace(/[^a-z0-9.-]+/g, '_') : 'original'}.bin`, bytes, ...await inspect(bytes) };
+      file = { name: `ft1d_3.01_${p ? 'overtone_' + p.version.replace(/[^\w.-]+/g, '_') : 'original'}.bin`, bytes, ...await inspect(bytes) };
     } catch (e) { problem = e.kind ?? 'unreadable'; }
     if (S.job !== job) return;
     Object.assign(S, { file, problem, reading: false }); update();
