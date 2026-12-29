@@ -138,7 +138,7 @@ const T = {
       must(regionOf(p('exp')) === 'exp' && regionOf({ base: { sha256: sha(img) } }) === undefined, 'regionOf');
     } finally { globalThis.FT1D.PATCHES = was; }
     for (const usa of [false, true]) for (const { lang, html } of pages('7', '', usa)) {
-      must(html.includes(`>${TEXTS[lang]['st.usa.state' + (usa ? '.both' : '')]}</dd>`), lang + ' ' + usa);
+      must(html.includes(`id="usastate" class="${usa ? 'ok' : 'wip'}"`) && html.includes(`>${TEXTS[lang]['st.usa.state' + (usa ? '.both' : '')]}</dd>`), lang + ' ' + usa);
       must(html.includes(TEXTS[lang]['need.radio' + (usa ? '.both' : '')] + '</li>') && /<fieldset id="regions" hidden>/.test(html), lang + ' ' + usa);
     }
   },

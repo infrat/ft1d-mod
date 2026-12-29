@@ -122,6 +122,7 @@
     document.querySelectorAll('[data-t]').forEach(e => { e.textContent = t(e.dataset.t); });
     document.querySelectorAll('[data-t-label]').forEach(e => e.setAttribute('aria-label', t(e.dataset.tLabel)));
     document.querySelectorAll('[data-lang]').forEach(a => a.setAttribute('aria-current', a.dataset.lang === lang));
+    $('usastate').className = USA ? 'ok' : 'wip';
     if (S.file) $('dlgtext').textContent = question();
     drawLog(); update();
     document.dispatchEvent(new Event('language'));                   // demo.js draws its own texts

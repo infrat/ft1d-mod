@@ -19,6 +19,7 @@ export function page(html, { lang, path, locale }, version = '', counter = COUNT
     `<link rel="alternate" hreflang="x-default" href="${SITE}">`, `<meta property="og:url" content="${SITE}${path}">`, `<meta property="og:locale" content="${locale}">`,
     ...counter ? [`<meta name="counter" content="${esc(counter)}">`] : []];
   return html
+    .replace('id="usastate" class="wip"', all => usa ? 'id="usastate" class="ok"' : all)
     .replace('<html lang="en">', `<html lang="${lang}">`)
     .replace('</head>', links.join('\n') + '\n</head>')
     .replace("default-src 'none';", all => counter ? `${all} connect-src ${esc(counter)};` : all)

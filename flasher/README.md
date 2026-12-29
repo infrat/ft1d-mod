@@ -34,7 +34,7 @@ The versions come from the [releases](https://github.com/infrat/overtone/release
 ## EXP and USA
 The two versions of the radio have different firmware, and with the wrong one the radio may show only `FIRM ERROR` (seen in an emulator). USA is offered only when `patches.js` has a patch file for it (`offersUsa` in `firmware.js`). Then step 2 first asks for the version of the radio, without a default, changing it clears the confirmation in step 3, and texts with a key `*.both` replace the ordinary ones. Without such a file the page works for EXP alone and asks nothing.
 
-**Nobody has tried the USA firmware on a radio yet.** The page says so in the table of radios, at the choice and in the confirmation; change these texts (`st.usa.state.both`, `st.tested.1.both`, `s2.region.usa`, `m.region.usa`) when somebody has.
+**Nobody has tried the USA firmware on a radio yet.** The page says so in the section about testing, at the choice and in the confirmation; change these texts (`st.tested.1.both`, `s2.region.usa`, `m.region.usa`) when somebody has.
 
 ## What is checked
 | What | How |
