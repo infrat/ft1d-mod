@@ -1,6 +1,6 @@
-# The website: FT1D Mod and its flasher
+# The website: Overtone Firmware and its flasher
 
-The page of the project: what the firmware changes, a demo to click through, supported radios, and the flasher. The flasher takes the original firmware out of the Yaesu update package, applies the chosen version of our changes and writes the result to a Yaesu FT1DR/DE (EXP version) over Web Serial. In Polish and English, no dependencies, no build step.
+The page of the project: what the firmware changes, a demo to click through, supported radios, and the flasher. The flasher takes the original firmware out of the Yaesu update package, applies the chosen version of our changes and writes the result to a Yaesu FT1DR/DE (EXP version) over Web Serial. In Polish and English, no dependencies. `index.html` works as it is; the published pages are made from it by `make-site.mjs`.
 
 **Status: tested only on a simulated radio.** The bytes it sends are the same as from `ft1d_flash.py`, which has been used on a real radio, plus one read-only query (`25`, the memory range). Not yet checked with a real radio and cable: Web Serial itself, above all closing and reopening the port when the speed changes to 38400 bit/s. If that fails, "Stay at 19,200 bit/s" avoids it.
 
@@ -9,7 +9,14 @@ Chrome or Edge on a computer. Web Serial needs HTTPS or localhost:
 
     python3 -m http.server 8765 --bind 127.0.0.1
 
-Then open http://localhost:8765. To publish, copy the files to any static HTTPS host. The page makes no network requests, and its Content-Security-Policy forbids them.
+Then open http://localhost:8765. To publish, make the site and copy it to any static HTTPS host (next section). The page makes no network requests, and its Content-Security-Policy forbids them.
+
+## The published pages
+    node make-site.mjs ../site
+
+makes `/` in English and `/pl/` in Polish with the texts from `i18n.js` already in the HTML, so that search engines and link previews see them without running the scripts, and `sitemap.xml`. The workflow does the same after a push to `main`. The address of the site is `SITE` in `make-site.mjs`.
+
+`/pl/` is always in Polish. `/` changes to the language chosen earlier or, without one, to that of the browser. The language links change the texts and the address without loading the page again, so the chosen file and the connection with the radio stay.
 
 ## From the Yaesu package to the image
 1. The user chooses `FT1D_Firmware_Update_0908.zip` from [yaesu.com](https://yaesu.com/product-detail.aspx?Model=FT1DR/XDR&CatName=Legacy), as downloaded. The updater `.exe` or the unpacked original `.bin` works too.
@@ -17,7 +24,7 @@ Then open http://localhost:8765. To publish, copy the files to any static HTTPS 
 3. `patch.js` applies the chosen version. The result is used only when its SHA-256 is the one in the patch file.
 4. The image is written to the radio or saved as a `.bin` file. The original can be chosen too, to go back to it.
 
-The versions come from the [releases](https://github.com/infrat/ft1d-mod/releases) of this repository. When the site is published, `.github/workflows/site.yml` makes `patches.js` from their patch files. In the repository `patches.js` is empty, so a local copy offers only the original. To fill it:
+The versions come from the [releases](https://github.com/infrat/overtone/releases) of this repository. When the site is published, `.github/workflows/site.yml` makes `patches.js` from their patch files. In the repository `patches.js` is empty, so a local copy offers only the original. To fill it:
 
     node make-patches.mjs FILE.json ... > patches.js
 
@@ -40,7 +47,7 @@ After a release that changes a screen, record it again in the firmware repositor
     python3 tools/record_demo.py ../local/releases/IMAGE.bin
 
 ## Files
-`protocol.js` boot mode protocol · `firmware.js` image check · `fingerprints.js` hashes of the originals, made by `make-fingerprints.mjs` · `yaesu.js` ZIP, updater and its cipher · `patch.js` patch files · `patches.js` released versions, made by `make-patches.mjs` · `i18n.js` all texts · `app.js` logic of the flasher · `demo.js` the demo · `screens.js` its screens, made by `tools/record_demo.py` of the firmware repository · `test/radio.js` simulated radio · `test/package.js` made-up Yaesu package
+`protocol.js` boot mode protocol · `firmware.js` image check · `fingerprints.js` hashes of the originals, made by `make-fingerprints.mjs` · `yaesu.js` ZIP, updater and its cipher · `patch.js` patch files · `patches.js` released versions, made by `make-patches.mjs` · `i18n.js` all texts · `make-site.mjs` makes the published pages · `app.js` logic of the flasher · `demo.js` the demo · `screens.js` its screens, made by `tools/record_demo.py` of the firmware repository · `test/radio.js` simulated radio · `test/package.js` made-up Yaesu package
 
 **No Yaesu firmware belongs here**, only its hashes and the patch files with our changes.
 

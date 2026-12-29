@@ -1,4 +1,4 @@
-# Tests the flasher and publishes it at https://infrat.github.io/ft1d-mod/ with the versions from the published releases.
+# Tests the flasher and publishes it at https://infrat.github.io/overtone/ with the versions from the published releases.
 # Runs after a push to main and after a release is published or deleted.
 name: Site
 on:
@@ -40,12 +40,8 @@ jobs:
           grep -o '"version":"[^"]*"' flasher/patches.js || echo 'no releases yet'
       - run: node flasher/test/test.mjs
       - name: Files of the page
-        run: |
-          mkdir site
-          cp flasher/*.html flasher/*.css flasher/*.js site/
-          # browsers keep the files for 10 minutes: new addresses, so that a page never mixes old and new scripts
-          sed -i -E 's/(src|href)="([a-z0-9-]+\.(js|css))"/\1="\2?'"$GITHUB_RUN_ID"'"/' site/index.html
-          grep -c "?$GITHUB_RUN_ID" site/index.html
+        # browsers keep the files for 10 minutes: the number gives them new addresses, so that a page never mixes old and new scripts
+        run: node flasher/make-site.mjs site "$GITHUB_RUN_ID"
       - if: github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v5
         with: { path: site }

@@ -2,7 +2,9 @@
 (function (root) {
   'use strict';
   const pl = {
-    'title': 'FT1D Mod: zmodyfikowany firmware do Yaesu FT1D',
+    'title': 'Overtone Firmware do Yaesu FT1D',
+    'description': 'Zmodyfikowany firmware do Yaesu FT1DR/DE: nazwy kanałów, pisanie jak na telefonie, nowe menu APRS i SET, SOTA, POTA, e-mail i WhatsApp przez APRS. Wypróbuj go na stronie i wgraj do radia z przeglądarki.',
+    'name.for': 'do Yaesu FT1D',
     'nav': 'Sekcje strony',
     'nav.features': 'Funkcje',
     'nav.status': 'Dla jakiego radia',
@@ -34,7 +36,7 @@
     'key.minus': 'Pokrętło w lewo',
     'key.plus': 'Pokrętło w prawo',
     'f.before': 'Yaesu 3.01',
-    'f.after': 'FT1D Mod',
+    'f.after': 'Overtone',
     'f.names': 'Widzisz nazwę kanału, a nie tylko częstotliwość',
     'f.names.d': 'Oryginał na ekranie dwóch pasm pokazuje same częstotliwości. Tu wybierasz jeden z czterech układów.',
     'f.names.1': 'jak w oryginale',
@@ -262,7 +264,9 @@
   };
 
   const en = {
-    'title': 'FT1D Mod: modified firmware for the Yaesu FT1D',
+    'title': 'Overtone Firmware for the Yaesu FT1D',
+    'description': 'Modified firmware for the Yaesu FT1DR/DE: channel names, phone-style typing, new APRS and SET menus, SOTA, POTA, e-mail and WhatsApp over APRS. Try it on the page and write it to the radio from the browser.',
+    'name.for': 'for Yaesu FT1D',
     'nav': 'Sections of the page',
     'nav.features': 'Features',
     'nav.status': 'Supported radios',
@@ -294,7 +298,7 @@
     'key.minus': 'Dial left',
     'key.plus': 'Dial right',
     'f.before': 'Yaesu 3.01',
-    'f.after': 'FT1D Mod',
+    'f.after': 'Overtone',
     'f.names': 'See the channel name, not just the frequency',
     'f.names.d': 'On the dual band screen the original shows only frequencies. Here you choose one of four layouts.',
     'f.names.1': 'as in the original',

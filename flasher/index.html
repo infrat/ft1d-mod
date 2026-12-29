@@ -4,10 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file:; img-src data:; base-uri 'none'; form-action 'none'">
-<title>FT1D Mod</title>
-<meta name="description" content="Modified firmware for the Yaesu FT1DR/DE: channel names, phone-style typing, new APRS and SET menus, SOTA, POTA, e-mail and WhatsApp over APRS. Try it on the page and write it to the radio from the browser.">
-<meta property="og:title" content="FT1D Mod: modified firmware for the Yaesu FT1D">
-<meta property="og:description" content="Channel names, phone-style typing, new APRS and SET menus, SOTA and POTA spots. With a demo and a web flasher.">
+<title data-t="title"></title>
+<meta name="description" data-t-content="description">
+<meta property="og:site_name" content="Overtone Firmware">
+<meta property="og:title" data-t-content="title">
+<meta property="og:description" data-t-content="description">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23232a2e'/%3E%3Crect x='5' y='3' width='6' height='10' rx='1' fill='%23c9d3b8'/%3E%3Crect x='6' y='4' width='4' height='4' fill='%23232a2e'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
@@ -15,17 +16,17 @@
 <body>
 <div class="shell">
   <header class="bar wide">
-    <a class="name" href="#top">FT1D Mod</a>
+    <a class="name" href="#top">Overtone Firmware <small data-t="name.for"></small></a>
     <nav data-t-label="nav">
       <a href="#features" data-t="nav.features"></a>
       <a href="#status" data-t="nav.status"></a>
       <a href="#flash" data-t="nav.flash"></a>
       <a href="#help" data-t="nav.help"></a>
-      <a href="https://github.com/infrat/ft1d-mod" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <a href="https://github.com/infrat/overtone" target="_blank" rel="noopener noreferrer">GitHub</a>
     </nav>
     <div class="lang" role="group" data-t-label="lang">
-      <button type="button" data-lang="pl" lang="pl" aria-label="Polski">PL</button>
-      <button type="button" data-lang="en" lang="en" aria-label="English">EN</button>
+      <a data-lang="pl" href="pl/" hreflang="pl" lang="pl" aria-label="Polski">PL</a>
+      <a data-lang="en" href="./" hreflang="en" lang="en" aria-label="English">EN</a>
     </div>
   </header>
   <div class="hero wide" id="top">
@@ -125,7 +126,7 @@
       <h2 data-t="st.tested"></h2>
       <p data-t="st.tested.1"></p>
       <p data-t="st.tested.2"></p>
-      <p><a href="https://github.com/infrat/ft1d-mod/blob/main/docs/firmware.md#what-has-been-tested" target="_blank" rel="noopener noreferrer" data-t="st.table"></a> · <a href="https://github.com/infrat/ft1d-mod/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer" data-t="st.log"></a></p>
+      <p><a href="https://github.com/infrat/overtone/blob/main/docs/firmware.md#what-has-been-tested" target="_blank" rel="noopener noreferrer" data-t="st.table"></a> · <a href="https://github.com/infrat/overtone/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer" data-t="st.log"></a></p>
     </div>
   </div></div>
 
@@ -296,7 +297,7 @@
       <div class="line small"><span id="detail"></span><span id="left"></span></div>
     </div>
     <div class="row">
-      <button type="button" class="btn go" id="flash" data-t="s4.go"></button>
+      <button type="button" class="btn go" id="write" data-t="s4.go"></button>
       <span class="quiet" id="missing"></span>
     </div>
     <label class="opt"><input type="checkbox" id="slow"><span><span data-t="s4.slow"></span><small data-t="s4.slow.d"></small></span></label>

@@ -4,6 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import '../protocol.js'; import '../fingerprints.js'; import '../firmware.js'; import '../i18n.js'; import '../yaesu.js'; import '../patch.js'; import '../patches.js'; import '../screens.js'; import './radio.js';
+import { SITE, pages, sitemap } from '../make-site.mjs';
 import { updater, zip } from './package.js';
 const { Boot, inspect, md5, verdict, unpack, parsePatch, applyPatch, PATCHES, TEXTS, DEMO } = globalThis.FT1D, { Radio } = globalThis;
 
@@ -89,11 +90,30 @@ const T = {
     for (const k of p) { const v = t => String((t[k].match(/\{\w+\}/g) ?? []).sort()); must(v(TEXTS.pl) === v(TEXTS.en), k); }
   },
   'every text used on the page exists': () => {
-    const used = [...at('index.html').matchAll(/data-t(?:-label)?="([^"]+)"/g), ...(at('app.js') + at('demo.js')).matchAll(/\bt\('([^'$]+)'/g)].map(m => m[1]).filter(k => !k.endsWith('.'));
+    const used = [...at('index.html').matchAll(/data-t(?:-label|-content)?="([^"]+)"/g), ...(at('app.js') + at('demo.js')).matchAll(/\bt\('([^'$]+)'/g)].map(m => m[1]).filter(k => !k.endsWith('.'));
     const steps = [...at('protocol.js').matchAll(/ask\('(\w+)'/g)].map(m => 'step.' + m[1]), errors = [...at('protocol.js').matchAll(/FlashError\('(\w+)'/g)].map(m => 'err.' + m[1]);
     const kinds = ['firmware.js', 'patch.js', 'app.js'].flatMap(f => [...at(f).matchAll(/(?:kind: |PatchError\(|problem = )'(\w+)'/g)]).map(m => 'file.' + m[1]);
     const logs = [...at('protocol.js').matchAll(/this\.log\('(\w+)'/g)].map(m => 'log.' + m[1]), miss = [...used, ...steps, ...errors, ...kinds, ...logs].filter(k => !(k in TEXTS.en));
     must(used.length > 40 && kinds.length > 6 && !miss.length, miss);
+  },
+  'every id on the page is used once, and the script finds its elements': () => {
+    const ids = [...at('index.html').matchAll(/\sid="([^"]+)"/g)].map(m => m[1]), twice = ids.filter((x, i) => ids.indexOf(x) !== i); must(!twice.length, twice);
+    const miss = [...(at('app.js') + at('demo.js')).matchAll(/\$\('([^']+)'\)/g)].map(m => m[1]).filter(x => !ids.includes(x)); must(!miss.length, miss);
+    must(/<button[^>]*id="write"/.test(at('index.html')), 'the button that writes to the radio');
+  },
+  'the published pages have their texts, addresses and files': () => {
+    const all = pages('7'); must(all.length === Object.keys(TEXTS).length, all.length);
+    for (const { lang, path, html } of all) {
+      must(html.includes(`<html lang="${lang}">`) && html.includes(`<link rel="canonical" href="${SITE}${path}">`), path);
+      for (const k of ['title', 'hero.title', 'description']) must(html.includes(TEXTS[lang][k]), `${lang} ${k}`);
+      const empty = html.match(/<(\w+)[^>]*\sdata-t="[^"]+"[^>]*><\/\1>|<[^>]*data-t-content[^>]*>/); must(!empty, empty);
+      const url = SITE + path, to = [...html.matchAll(/<a data-lang="(\w+)" href="([^"]+)" aria-current="(\w+)"/g)];
+      must(to.length === all.length, 'language links');
+      for (const [, l, href, now] of to) must(new URL(href, url).href === SITE + all.find(p => p.lang === l).path && (now === 'true') === (l === lang), `${lang}: ${l} ${href}`);
+      const files = [...html.matchAll(/(?:src|href)="([^"]+\.(?:js|css)\?7)"/g)].map(m => new URL(m[1], url).href); must(files.length === 11, files);
+      for (const f of files) must(f.startsWith(SITE) && at(f.slice(SITE.length, -2)), f);
+      must(sitemap().includes(`<loc>${url}</loc>`), url);
+    }
   },
   'the demo: every key leads to a recorded screen, and every screen on the page exists': async () => {
     const { nodes, scenes, pairs, homes, home, count, w, h } = DEMO, node = n => n in nodes;

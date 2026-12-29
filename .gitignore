@@ -4,6 +4,9 @@
 *.zip
 *.pdf
 
+# made by flasher/make-site.mjs
+/site/
+
 .DS_Store
 node_modules/
 .claude/settings.local.json

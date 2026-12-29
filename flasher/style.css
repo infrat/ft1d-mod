@@ -38,12 +38,13 @@ small { display: block; color: var(--quiet); font-size: .9rem; line-height: 1.45
 .shell a { color: inherit; }
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.75rem; padding-block: 1rem; }
 .name { margin-right: auto; font: 700 1.25rem/1 var(--label); text-decoration: none; white-space: nowrap; }
+.name small { margin-top: .3rem; color: var(--shell-quiet); font: 400 .9rem/1 system-ui, sans-serif; }
 .bar nav { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
 .bar nav a { padding: .6rem 0; text-decoration: none; white-space: nowrap; }
 .bar nav a:hover { text-decoration: underline; text-underline-offset: .3em; }
 .lang { display: flex; border: 1px solid var(--shell-line); border-radius: 8px; overflow: hidden; }
-.lang button { min-width: 2.75rem; min-height: 2.5rem; border: 0; background: none; color: var(--shell-quiet); font: 600 .9rem/1 system-ui, sans-serif; cursor: pointer; }
-.lang button[aria-pressed=true] { background: var(--shell-ink); color: var(--shell); }
+.lang a { display: grid; place-items: center; min-width: 2.75rem; min-height: 2.5rem; color: var(--shell-quiet); font: 600 .9rem/1 system-ui, sans-serif; text-decoration: none; }
+.lang a[aria-current=true] { background: var(--shell-ink); color: var(--shell); }
 .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 30rem); gap: clamp(2rem, 5vw, 5rem); align-items: center; padding-block: clamp(1.5rem, 4vw, 3.5rem) clamp(2.5rem, 6vw, 5rem); }
 .lead { max-width: 34em; margin-bottom: 1.75rem; font-size: 1.15rem; line-height: 1.6; }
 .facts { margin: 0; color: var(--shell-quiet); font-size: .9rem; }

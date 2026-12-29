@@ -5,8 +5,9 @@
   const $ = id => document.getElementById(id);
   const CELLS = 40;
 
-  let lang = 'en';
-  try { lang = localStorage.getItem('lang') || ''; } catch { lang = ''; }
+  // /pl/ is always in Polish; the main address follows the earlier choice, then the browser
+  let lang = document.documentElement.lang === 'pl' ? 'pl' : '';
+  if (!lang) try { lang = localStorage.getItem('lang') || ''; } catch { /* not essential */ }
   if (!TEXTS[lang]) lang = navigator.language?.toLowerCase().startsWith('pl') ? 'pl' : 'en';
 
   // phase: idle, checking, checked, starting, erasing, writing, done, failed
@@ -107,7 +108,7 @@
     $('file').disabled = flashing(); $('pick').classList.toggle('off', flashing());
     $('confirm').disabled = flashing(); $('slow').disabled = flashing();
     const miss = [!S.file?.ok && 'file', !ready && 'check', !confirmed && 'confirm'].filter(Boolean);
-    $('flash').disabled = busy() || miss.length > 0;
+    $('write').disabled = busy() || miss.length > 0;
     $('missing').textContent = busy() || S.phase === 'done' || !miss.length ? '' : t('s4.missing', { list: miss.map(k => t('miss.' + k)).join(', ') });
   }
 
@@ -115,7 +116,7 @@
     document.documentElement.lang = lang; document.title = t('title');
     document.querySelectorAll('[data-t]').forEach(e => { e.textContent = t(e.dataset.t); });
     document.querySelectorAll('[data-t-label]').forEach(e => e.setAttribute('aria-label', t(e.dataset.tLabel)));
-    document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === lang));
+    document.querySelectorAll('[data-lang]').forEach(a => a.setAttribute('aria-current', a.dataset.lang === lang));
     if (S.file) $('dlgtext').textContent = t('dlg.text', { name: S.file.name });
     drawLog(); update();
     document.dispatchEvent(new Event('language'));                   // demo.js draws its own texts
@@ -200,9 +201,18 @@
   }
 
   $('cells').append(...Array.from({ length: CELLS }, () => el('i')));
-  document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => {
-    lang = b.dataset.lang; try { localStorage.setItem('lang', lang); } catch { /* not essential */ } draw();
-  }));
+  // Changes the language in place: loading the other page would lose the chosen file and the connection with the radio.
+  const published = document.querySelector('link[rel=canonical]');    // only the pages from make-site.mjs have the address /pl/
+  document.querySelectorAll('[data-lang]').forEach(a => {
+    a.href = a.href;                                                  // absolute, because the address of the page changes below
+    a.addEventListener('click', e => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey) return;               // a new tab or window
+      e.preventDefault(); lang = a.dataset.lang;
+      try { localStorage.setItem('lang', lang); } catch { /* not essential */ }
+      if (published) history.replaceState(null, '', a.href);
+      draw();
+    });
+  });
   $('file').addEventListener('change', e => { take(e.target.files[0]); e.target.value = ''; });
   const drop = $('drop');
   for (const n of ['dragenter', 'dragover']) drop.addEventListener(n, e => { e.preventDefault(); drop.classList.add('over'); });
@@ -214,7 +224,7 @@
   $('confirm').addEventListener('change', drawButtons);
   $('check').addEventListener('click', check);
   $('stop').addEventListener('click', () => { S.stopped = true; S.boot.close(); });
-  $('flash').addEventListener('click', () => { $('dlgtext').textContent = t('dlg.text', { name: S.file.name }); $('dlg').showModal(); });
+  $('write').addEventListener('click', () => { $('dlgtext').textContent = t('dlg.text', { name: S.file.name }); $('dlg').showModal(); });
   $('no').addEventListener('click', () => $('dlg').close());
   $('yes').addEventListener('click', () => { $('dlg').close(); if (S.phase === 'checked' && S.file?.ok) flash(); });
   $('copy').addEventListener('click', async () => {
